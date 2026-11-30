@@ -9,7 +9,7 @@ import { Platform } from "react-native";
 // lifecycle, default headers) so each service stays focused on its own
 // domain's endpoints.
 
-export const PRODUCTION_API_URL = "https://soulmate-backend-f1xn.onrender.com";
+export const PRODUCTION_API_URL = "https://soulmate-server-kx0e.onrender.com";
 export const LOCAL_API_URL = "http://192.168.1.74:5000";
 
 // When running locally in development (__DEV__ is true):

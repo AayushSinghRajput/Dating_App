@@ -14,4 +14,4 @@ jobs:
       - name: Ping Health Check Endpoint
         run: |
           echo "Pinging backend health check..."
-          curl -sS -f --max-time 30 https://soulmate-backend-f1xn.onrender.com/health || echo "Ping completed with status $?"
+          curl -sS -f --max-time 30 https://soulmate-server-kx0e.onrender.com/health || echo "Ping completed with status $?"

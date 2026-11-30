@@ -21,7 +21,7 @@
 | **Does your app collect or share any of the required user data types?** | **Yes** | Soulmate collects account information, profile photos, location for matching, and messages. |
 | **Is all of the user data collected by your app encrypted in transit?** | **Yes** | All data in transit uses modern cryptographic protocols: HTTPS / TLS 1.3 for API endpoints and WSS (secure WebSockets) for real-time messaging and WebRTC signaling. |
 | **Do you provide a way for users to request that their data be deleted?** | **Yes** | Users can delete their data in-app (Settings ➔ Delete Account) or via web URL. |
-| **Add a link that users can use to request that their account and associated data be deleted:** | `https://soulmate-backend-f1xn.onrender.com/delete-account` | Verified web form accessible to all users even without the app installed. |
+| **Add a link that users can use to request that their account and associated data be deleted:** | `https://soulmate-server-kx0e.onrender.com/delete-account` | Verified web form accessible to all users even without the app installed. |
 | **Does your app allow users to delete their account from within the app?** | **Yes** | Accessible in: `Settings ➔ Delete Account`. Typing `DELETE` permanently wipes account and assets. |
 | **Do you retain any data after account deletion?** | **No** | All user data, media, matches, and messages are permanently purged within 24–48 hours. |
 
@@ -206,5 +206,5 @@ When Google Play Console asks detailed questions for each checked data type, use
 ## 5. Security & Deletion Declaration Summary
 - **Data Encryption**: All data is encrypted in transit over HTTPS/TLS and secure WebSockets (WSS).
 - **Data Sharing**: Zero user data is sold to data brokers or shared with third-party advertising networks.
-- **Account Deletion Link**: `https://soulmate-backend-f1xn.onrender.com/delete-account`
+- **Account Deletion Link**: `https://soulmate-server-kx0e.onrender.com/delete-account`
 - **In-App Deletion**: Built-in at `Settings ➔ Delete Account`.
