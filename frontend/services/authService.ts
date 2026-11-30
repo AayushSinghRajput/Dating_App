@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BASE_URL, fetchWithTimeout, getHeaders, saveToken, clearToken } from "./apiClient";
+import { BASE_URL, fetchWithTimeout, getHeaders, parseJsonResponse, saveToken, clearToken } from "./apiClient";
 
 export interface UserProfile {
   _id: string;
@@ -27,7 +27,7 @@ export const login = async (
       body: JSON.stringify({ email, password }),
     }, 60000); // Render's free tier can take ~30-60s to wake from sleep
 
-    const data: AuthResponse = await res.json();
+    const data = await parseJsonResponse<AuthResponse>(res);
     if (!res.ok) throw new Error(data.message || "Login failed.");
 
     if (data.token) await saveToken(data.token);
@@ -66,7 +66,7 @@ export const googleSignIn = async (
     headers: getHeaders(),
     body: JSON.stringify({ idToken, acceptedTerms }),
   });
-  const data: AuthResponse & { requiresSignup?: boolean } = await res.json();
+  const data = await parseJsonResponse<AuthResponse & { requiresSignup?: boolean }>(res);
   if (!res.ok) {
     const error: any = new Error(data.message || "Google sign-in failed.");
     error.requiresSignup = data.requiresSignup;
@@ -91,7 +91,7 @@ export const register = async (
       body: JSON.stringify({ username, email, password, acceptedTerms, referralCode }),
     });
 
-    const data: AuthResponse = await res.json();
+    const data = await parseJsonResponse<AuthResponse>(res);
     if (!res.ok) throw new Error(data.message || "Registration failed.");
 
     if (data.token) await saveToken(data.token);
@@ -110,7 +110,7 @@ export const forgotPassword = async (email: string): Promise<void> => {
     headers: getHeaders(),
     body: JSON.stringify({ email }),
   });
-  const data = await res.json();
+  const data = await parseJsonResponse(res);
   if (!res.ok) throw new Error(data.message || "Failed to request reset code.");
 };
 
@@ -125,7 +125,7 @@ export const resetPassword = async (
     headers: getHeaders(),
     body: JSON.stringify({ email, code, newPassword }),
   });
-  const data = await res.json();
+  const data = await parseJsonResponse(res);
   if (!res.ok) throw new Error(data.message || "Failed to reset password.");
 };
 
@@ -143,7 +143,7 @@ export const changePassword = async (
     },
     body: JSON.stringify({ currentPassword, newPassword }),
   });
-  const data = await res.json();
+  const data = await parseJsonResponse(res);
   if (!res.ok) throw new Error(data.message || "Failed to change password");
 };
 
@@ -161,7 +161,7 @@ export const getMe = async (): Promise<CurrentUserInfo> => {
   const res = await fetch(`${BASE_URL}/api/auth/me`, {
     headers: { Authorization: `Bearer ${authToken}` },
   });
-  const data = await res.json();
+  const data = await parseJsonResponse(res);
   if (!res.ok) throw new Error(data.message || "Failed to fetch account info");
   return data;
 };
@@ -173,7 +173,7 @@ export const sendVerificationEmail = async (): Promise<void> => {
     method: "POST",
     headers: { Authorization: `Bearer ${authToken}` },
   });
-  const data = await res.json();
+  const data = await parseJsonResponse(res);
   if (!res.ok) throw new Error(data.message || "Failed to send verification email");
 };
 
@@ -188,7 +188,7 @@ export const verifyEmail = async (code: string): Promise<void> => {
     },
     body: JSON.stringify({ code }),
   });
-  const data = await res.json();
+  const data = await parseJsonResponse(res);
   if (!res.ok) throw new Error(data.message || "Failed to verify email");
 };
 
@@ -206,7 +206,7 @@ export const changeEmail = async (
     },
     body: JSON.stringify({ newEmail, password }),
   });
-  const data = await res.json();
+  const data = await parseJsonResponse(res);
   if (!res.ok) throw new Error(data.message || "Failed to change email");
   return data;
 };
@@ -222,7 +222,7 @@ export const deleteAccount = async (password?: string): Promise<void> => {
     },
     body: JSON.stringify({ password: password || "" }),
   });
-  const data = await res.json();
+  const data = await parseJsonResponse(res);
   if (!res.ok) throw new Error(data.message || "Failed to delete account");
   await clearToken();
 };
