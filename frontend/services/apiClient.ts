@@ -206,6 +206,22 @@ export const getHeaders = (withAuth: boolean = false): Record<string, string> =>
   return headers;
 };
 
+/**
+ * Safely parses a Fetch Response as JSON, throwing a descriptive error if the
+ * server returns non-JSON content (e.g. a Render "Not Found" or 502 HTML page).
+ */
+export const parseJsonResponse = async <T = any>(res: Response): Promise<T> => {
+  const text = await res.text();
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    const preview = text.trim().slice(0, 120);
+    throw new Error(
+      `Unexpected server response (HTTP ${res.status})${preview ? `: ${preview}` : ""}`
+    );
+  }
+};
+
 // --- Client Configuration & Announcements ---
 
 export interface ClientLimits {
