@@ -23,7 +23,7 @@ Direct, ultra-crisp 1080 x 2400 (9:20 ratio) device captures:
 2. `02_realtime_chat_voice.png`: Live chat conversation with message bubbles, voice note recording mic, and audio/video calling header.
 3. `03_detailed_profiles.png`: Expanded user profile with bio, profession, icebreaker prompt answers, and action buttons.
 4. `04_photo_verification.png`: Photo verification desk showing Blue Trust Badge Active and safety verification.
-5. `05_soulmate_vip_pass.png`: Soulmate VIP pass & subscriptions with unlimited swipes, daily boosts, quota tracking, and eSewa / Khalti pricing.
+5. `05_soulmate_vip_pass.png`: Soulmate VIP pass & subscriptions with unlimited swipes, daily boosts, quota tracking, and local pricing.
 6. `06_matches_and_conversations.png`: Messages hub with active conversations, real-time online status indicators, and new match story circles.
 7. `07_safety_sos_center.png`: 24/7 Dating Safety Center with live GPS sharing and emergency SOS circle.
 

@@ -9,8 +9,8 @@ const transactionSchema = new mongoose.Schema(
     },
     provider: {
       type: String,
-      enum: ["esewa", "khalti"],
       required: true,
+      trim: true,
     },
     plan: {
       type: String,

@@ -147,7 +147,7 @@ export default function Settings() {
     {
       id: "payment",
       title: t("settings.payment", "Payment & Subscriptions"),
-      subtitle: premium?.isPremium ? "VIP Member active" : "Upgrade to VIP with eSewa & Khalti",
+      subtitle: premium?.isPremium ? "VIP Member active" : "Upgrade to VIP membership",
       icon: "card",
       iconColor: "#d97706",
       iconBg: "rgba(217, 119, 6, 0.12)",

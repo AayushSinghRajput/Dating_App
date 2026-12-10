@@ -69,7 +69,7 @@ export default function TransactionsPage() {
     <div className="flex-1 flex flex-col bg-slate-950 text-slate-100 min-h-screen">
       <Header
         title="Finances & Subscription Ledger"
-        description="Audit in-app purchases, eSewa and Khalti payment gateways, and membership revenue"
+        description="Audit in-app purchases, payment gateways, and membership revenue"
       />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 max-w-7xl w-full mx-auto">
@@ -148,8 +148,6 @@ export default function TransactionsPage() {
               className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500 w-full sm:w-auto"
             >
               <option value="">All Gateways</option>
-              <option value="esewa">eSewa</option>
-              <option value="khalti">Khalti</option>
             </select>
 
             {/* Status Filter */}
@@ -224,13 +222,7 @@ export default function TransactionsPage() {
                         </td>
 
                         <td className="px-6 py-4">
-                          <span
-                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider ${
-                              tx.provider === "esewa"
-                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                                : "bg-purple-500/15 text-purple-400 border border-purple-500/30"
-                            }`}
-                          >
+                          <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             {tx.provider}
                           </span>
                         </td>

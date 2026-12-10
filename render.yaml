@@ -66,23 +66,6 @@ services:
       - key: PREMIUM_PLAN_PRICE_NPR
         value: "500"
 
-      # --- eSewa payment gateway (sandbox defaults — safe to leave as-is
-      # until real merchant credentials are registered, see .env.example) ---
-      - key: ESEWA_MERCHANT_CODE
-        value: EPAYTEST
-      - key: ESEWA_SECRET_KEY
-        value: "8gBm/:&EnhH.1/q"
-      - key: ESEWA_GATEWAY_URL
-        value: https://rc-epay.esewa.com.np/api/epay/main/v2/form
-      - key: ESEWA_STATUS_CHECK_URL
-        value: https://rc.esewa.com.np/api/epay/transaction/status/
-
-      # --- Khalti payment gateway ---
-      - key: KHALTI_SECRET_KEY
-        sync: false
-      - key: KHALTI_BASE_URL
-        value: https://dev.khalti.com/api/v2
-
       # --- Google Sign-In ---
       - key: GOOGLE_CLIENT_ID
         sync: false

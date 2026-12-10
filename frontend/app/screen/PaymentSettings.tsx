@@ -6,20 +6,15 @@ import {
   ScrollView,
   Pressable,
   ActivityIndicator,
-  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import * as WebBrowser from "expo-web-browser";
-import * as Linking from "expo-linking";
 import * as Haptics from "expo-haptics";
 import Toast from "react-native-toast-message";
 import { useTheme } from "@/contexts/ThemeContext";
 import {
   getPremiumStatus,
-  initiateEsewaPayment,
-  initiateKhaltiPayment,
   activateBoost,
   PremiumStatus,
 } from "@/services/paymentService";
@@ -79,7 +74,6 @@ export default function PaymentSettings() {
 
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<PremiumStatus | null>(null);
-  const [payingWith, setPayingWith] = useState<"esewa" | "khalti" | null>(null);
   const [boosting, setBoosting] = useState(false);
 
   const loadStatus = async () => {
@@ -105,58 +99,6 @@ export default function PaymentSettings() {
       router.back();
     } else {
       router.replace("/(tabs)/settings");
-    }
-  };
-
-  const handlePay = async (provider: "esewa" | "khalti") => {
-    if (payingWith) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    setPayingWith(provider);
-
-    try {
-      const redirectUrl = Linking.createURL("payment-result");
-      const { url } =
-        provider === "esewa"
-          ? { url: (await initiateEsewaPayment()).formUrl }
-          : { url: (await initiateKhaltiPayment()).paymentUrl };
-
-      const result = await WebBrowser.openAuthSessionAsync(url, redirectUrl);
-
-      if (result.type === "success" && result.url) {
-        const { queryParams } = Linking.parse(result.url);
-        if (queryParams?.status === "success") {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          Toast.show({
-            type: "success",
-            text1: "Welcome to Soulmate VIP!",
-            text2: "Enjoy unlimited likes, daily boosts, and priority exposure.",
-          });
-          await loadStatus();
-        } else {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-          Toast.show({
-            type: "error",
-            text1: "Payment Incomplete",
-            text2: "Your payment was not finished. Please try again.",
-          });
-        }
-      } else if (result.type !== "cancel" && result.type !== "dismiss") {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-        Toast.show({
-          type: "error",
-          text1: "Payment Canceled",
-          text2: "The payment session was closed.",
-        });
-      }
-    } catch (error: any) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      Toast.show({
-        type: "error",
-        text1: "Payment Failed to Start",
-        text2: error?.message || "Please check your internet connection.",
-      });
-    } finally {
-      setPayingWith(null);
     }
   };
 
@@ -347,60 +289,6 @@ export default function PaymentSettings() {
                 <Text style={[styles.sectionSubheading, { color: colors.textSecondary }]}>
                   Add another 30 days to your VIP access anytime
                 </Text>
-
-                <View style={styles.paymentButtonRow}>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.gatewayBtn,
-                      styles.esewaBtn,
-                      payingWith === "esewa" && { opacity: 0.6 },
-                      pressed && !payingWith && { transform: [{ scale: 0.98 }] },
-                    ]}
-                    onPress={() => handlePay("esewa")}
-                    disabled={!!payingWith}
-                  >
-                    {payingWith === "esewa" ? (
-                      <ActivityIndicator color="#ffffff" size="small" />
-                    ) : (
-                      <View style={styles.gatewayContent}>
-                        <View style={styles.esewaLogoBadge}>
-                          <Image
-                            source={require("../../assets/images/esewa-logo.png")}
-                            style={styles.gatewayEsewaLogo}
-                            resizeMode="contain"
-                          />
-                        </View>
-                        <Text style={styles.gatewayBtnText}>Pay via eSewa</Text>
-                      </View>
-                    )}
-                  </Pressable>
-
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.gatewayBtn,
-                      styles.khaltiBtn,
-                      payingWith === "khalti" && { opacity: 0.6 },
-                      pressed && !payingWith && { transform: [{ scale: 0.98 }] },
-                    ]}
-                    onPress={() => handlePay("khalti")}
-                    disabled={!!payingWith}
-                  >
-                    {payingWith === "khalti" ? (
-                      <ActivityIndicator color="#ffffff" size="small" />
-                    ) : (
-                      <View style={styles.gatewayContent}>
-                        <View style={styles.khaltiLogoBadge}>
-                          <Image
-                            source={require("../../assets/images/khalti-logo.png")}
-                            style={styles.gatewayKhaltiLogo}
-                            resizeMode="contain"
-                          />
-                        </View>
-                        <Text style={styles.gatewayBtnText}>Pay via Khalti</Text>
-                      </View>
-                    )}
-                  </Pressable>
-                </View>
               </View>
             </View>
           ) : (
@@ -578,62 +466,8 @@ export default function PaymentSettings() {
                 {/* Payment Gateway Options */}
                 <View style={styles.gatewaySection}>
                   <Text style={[styles.gatewayHeading, { color: colors.text }]}>
-                    Select Payment Method:
+                    Payment method integration pending
                   </Text>
-
-                  {/* eSewa */}
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.gatewayBtn,
-                      styles.esewaBtn,
-                      payingWith === "esewa" && { opacity: 0.6 },
-                      pressed && !payingWith && { transform: [{ scale: 0.98 }] },
-                    ]}
-                    onPress={() => handlePay("esewa")}
-                    disabled={!!payingWith}
-                  >
-                    {payingWith === "esewa" ? (
-                      <ActivityIndicator color="#ffffff" size="small" />
-                    ) : (
-                      <View style={styles.gatewayContent}>
-                        <View style={styles.esewaLogoBadge}>
-                          <Image
-                            source={require("../../assets/images/esewa-logo.png")}
-                            style={styles.gatewayEsewaLogo}
-                            resizeMode="contain"
-                          />
-                        </View>
-                        <Text style={styles.gatewayBtnText}>Pay via eSewa</Text>
-                      </View>
-                    )}
-                  </Pressable>
-
-                  {/* Khalti */}
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.gatewayBtn,
-                      styles.khaltiBtn,
-                      payingWith === "khalti" && { opacity: 0.6 },
-                      pressed && !payingWith && { transform: [{ scale: 0.98 }] },
-                    ]}
-                    onPress={() => handlePay("khalti")}
-                    disabled={!!payingWith}
-                  >
-                    {payingWith === "khalti" ? (
-                      <ActivityIndicator color="#ffffff" size="small" />
-                    ) : (
-                      <View style={styles.gatewayContent}>
-                        <View style={styles.khaltiLogoBadge}>
-                          <Image
-                            source={require("../../assets/images/khalti-logo.png")}
-                            style={styles.gatewayKhaltiLogo}
-                            resizeMode="contain"
-                          />
-                        </View>
-                        <Text style={styles.gatewayBtnText}>Pay via Khalti</Text>
-                      </View>
-                    )}
-                  </Pressable>
                 </View>
               </View>
             </View>
@@ -1056,63 +890,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     marginBottom: 4,
-  },
-  gatewayBtn: {
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  esewaBtn: {
-    backgroundColor: "#60bb46",
-  },
-  khaltiBtn: {
-    backgroundColor: "#5c2d91",
-  },
-  gatewayContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-  },
-  esewaLogoBadge: {
-    backgroundColor: "rgba(0, 0, 0, 0.22)",
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    height: 30,
-    minWidth: 70,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  khaltiLogoBadge: {
-    backgroundColor: "#ffffff",
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    height: 30,
-    minWidth: 54,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  gatewayEsewaLogo: {
-    width: 66,
-    height: 18,
-  },
-  gatewayKhaltiLogo: {
-    width: 48,
-    height: 19,
-  },
-  gatewayBtnText: {
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "800",
-    letterSpacing: 0.2,
   },
 });

@@ -12,30 +12,6 @@ export interface PremiumStatus {
   boostActive: boolean;
 }
 
-export const initiateEsewaPayment = async (): Promise<{ formUrl: string }> => {
-  const token = await AsyncStorage.getItem("token");
-  if (!token) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/payments/esewa/initiate`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to start eSewa payment");
-  return data;
-};
-
-export const initiateKhaltiPayment = async (): Promise<{ paymentUrl: string }> => {
-  const token = await AsyncStorage.getItem("token");
-  if (!token) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/payments/khalti/initiate`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to start Khalti payment");
-  return data;
-};
-
 export const getPremiumStatus = async (): Promise<PremiumStatus> => {
   const token = await AsyncStorage.getItem("token");
   if (!token) throw new Error("User not authenticated");

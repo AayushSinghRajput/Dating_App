@@ -276,7 +276,7 @@ export default function DashboardPage() {
                 </span>
                 <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors" />
               </div>
-              <h4 className="text-base font-bold text-white mb-1">eSewa & Khalti Ledger</h4>
+              <h4 className="text-base font-bold text-white mb-1">Payment & Revenue Ledger</h4>
               <p className="text-xs text-slate-400">
                 Audit transactions, track subscriber GMV, and reconcile payment gateways.
               </p>
