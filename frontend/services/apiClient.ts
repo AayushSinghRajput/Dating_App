@@ -10,7 +10,7 @@ import { Platform } from "react-native";
 // domain's endpoints.
 
 export const PRODUCTION_API_URL = "https://soulmate-server-kx0e.onrender.com";
-export const LOCAL_API_URL = "http://192.168.1.74:5000";
+export const LOCAL_API_URL = "http://192.168.1.90:5000";
 
 // When running locally in development (__DEV__ is true):
 // - Uses EXPO_PUBLIC_API_URL from .env if defined, otherwise defaults to LOCAL_API_URL.

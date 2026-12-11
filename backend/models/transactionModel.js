@@ -21,9 +21,13 @@ const transactionSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    currency: {
+      type: String,
+      default: "NPR",
+    },
     status: {
       type: String,
-      enum: ["pending", "completed", "failed"],
+      enum: ["pending", "completed", "failed", "expired", "cancelled"],
       default: "pending",
     },
     transactionUuid: {
@@ -33,6 +37,19 @@ const transactionSchema = new mongoose.Schema(
     },
     providerRef: {
       type: String,
+    },
+    expiresAt: {
+      type: Date,
+    },
+    settledAt: {
+      type: Date,
+    },
+    cancelReason: {
+      type: String,
+      enum: ["user", "back", "closed"],
+    },
+    providerMeta: {
+      type: mongoose.Schema.Types.Mixed,
     },
     refundStatus: {
       type: String,
@@ -51,6 +68,7 @@ const transactionSchema = new mongoose.Schema(
 
 transactionSchema.index({ user: 1, createdAt: -1 });
 transactionSchema.index({ status: 1, createdAt: -1 });
+transactionSchema.index({ provider: 1, status: 1, expiresAt: 1 });
 
 const Transaction = mongoose.model("Transaction", transactionSchema);
 export default Transaction;

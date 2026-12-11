@@ -148,6 +148,7 @@ export default function TransactionsPage() {
               className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500 w-full sm:w-auto"
             >
               <option value="">All Gateways</option>
+              <option value="fonepay">Fonepay</option>
             </select>
 
             {/* Status Filter */}
@@ -163,6 +164,8 @@ export default function TransactionsPage() {
               <option value="completed">Completed</option>
               <option value="pending">Pending</option>
               <option value="failed">Failed</option>
+              <option value="expired">Expired</option>
+              <option value="cancelled">Cancelled</option>
             </select>
           </div>
 
@@ -201,13 +204,13 @@ export default function TransactionsPage() {
               <tbody className="divide-y divide-slate-800/60">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
                       Loading financial ledger...
                     </td>
                   </tr>
                 ) : transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
                       No transaction records found matching filter.
                     </td>
                   </tr>
@@ -246,16 +249,22 @@ export default function TransactionsPage() {
                               <Clock className="w-3 h-3" />
                               Pending
                             </span>
+                          ) : tx.status === "expired" ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-400 text-[11px] font-semibold">
+                              <Clock className="w-3 h-3" />
+                              Expired
+                            </span>
+                          ) : tx.status === "cancelled" ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-400 text-[11px] font-semibold">
+                              <XCircle className="w-3 h-3" />
+                              Cancelled
+                            </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-950/40 border border-rose-800/60 text-rose-400 text-[11px] font-semibold">
                               <XCircle className="w-3 h-3" />
                               Failed
                             </span>
                           )}
-                        </td>
-
-                        <td className="px-6 py-4 font-mono text-[11px] text-slate-400">
-                          {tx.transactionUuid}
                         </td>
 
                         <td className="px-6 py-4">
@@ -280,6 +289,10 @@ export default function TransactionsPage() {
                           ) : (
                             <span className="text-slate-600 text-[10px]">—</span>
                           )}
+                        </td>
+
+                        <td className="px-6 py-4 font-mono text-[11px] text-slate-400">
+                          {tx.transactionUuid || tx.providerRef || "—"}
                         </td>
 
                         <td className="px-6 py-4 text-slate-400 text-right">

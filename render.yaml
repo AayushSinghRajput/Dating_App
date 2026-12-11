@@ -66,6 +66,24 @@ services:
       - key: PREMIUM_PLAN_PRICE_NPR
         value: "500"
 
+      # --- Fonepay Merchant Third-Party Checkout Intent Flow ---
+      - key: FONEPAY_ENABLED
+        value: "false"
+      - key: FONEPAY_BASE_URL
+        sync: false
+      - key: FONEPAY_USERNAME
+        sync: false
+      - key: FONEPAY_PASSWORD
+        sync: false
+      - key: FONEPAY_TERMINAL_ID
+        sync: false
+      - key: FONEPAY_PAYMENT_MODE
+        value: QR
+      - key: FONEPAY_PENDING_TIMEOUT_MINUTES
+        value: "15"
+      - key: FONEPAY_PRIVATE_KEY
+        sync: false
+
       # --- Google Sign-In ---
       - key: GOOGLE_CLIENT_ID
         sync: false

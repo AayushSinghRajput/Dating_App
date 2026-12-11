@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -16,9 +17,16 @@ import { useTheme } from "@/contexts/ThemeContext";
 import {
   getPremiumStatus,
   activateBoost,
+  getFonepayBanks,
+  initiateFonepayPayment,
   PremiumStatus,
+  FonepayBank,
+  FonepaySession,
 } from "@/services/paymentService";
 import DetailHeader from "@/src/components/ui/DetailHeader";
+import FonepayCheckoutModal from "@/src/components/FonepayCheckoutModal";
+
+const FONEPAY_SESSION_KEY = "@soulmate_fonepay_session";
 
 const PLAN_PRICE_NPR = 500;
 
@@ -75,11 +83,21 @@ export default function PaymentSettings() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<PremiumStatus | null>(null);
   const [boosting, setBoosting] = useState(false);
+  const [fonepayEnabled, setFonepayEnabled] = useState(false);
+  const [fonepayBanks, setFonepayBanks] = useState<FonepayBank[]>([]);
+  const [startingFonepay, setStartingFonepay] = useState(false);
+  const [activeSession, setActiveSession] = useState<FonepaySession | null>(null);
+  const [checkoutVisible, setCheckoutVisible] = useState(false);
 
   const loadStatus = async () => {
     try {
-      const data = await getPremiumStatus();
-      setStatus(data);
+      const [premData, banksData] = await Promise.all([
+        getPremiumStatus(),
+        getFonepayBanks().catch(() => ({ enabled: false, banks: [] })),
+      ]);
+      setStatus(premData);
+      setFonepayEnabled(Boolean(banksData.enabled));
+      setFonepayBanks(banksData.banks || []);
     } catch (error: any) {
       console.warn("[PaymentSettings] Failed to load premium status:", error);
       Toast.show({
@@ -91,8 +109,67 @@ export default function PaymentSettings() {
   };
 
   useEffect(() => {
-    loadStatus().finally(() => setLoading(false));
+    (async () => {
+      await loadStatus();
+      try {
+        const saved = await AsyncStorage.getItem(FONEPAY_SESSION_KEY);
+        if (saved) {
+          const parsed: FonepaySession = JSON.parse(saved);
+          if (parsed?.transactionUuid && new Date(parsed.expiresAt).getTime() > Date.now()) {
+            setActiveSession(parsed);
+            setCheckoutVisible(true);
+          } else {
+            await AsyncStorage.removeItem(FONEPAY_SESSION_KEY);
+          }
+        }
+      } catch {
+        // Ignore storage read errors
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
+
+  const handleStartFonepay = async () => {
+    if (startingFonepay) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setStartingFonepay(true);
+
+    try {
+      const session = await initiateFonepayPayment();
+      await AsyncStorage.setItem(FONEPAY_SESSION_KEY, JSON.stringify(session));
+      setActiveSession(session);
+      setCheckoutVisible(true);
+    } catch (error: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      Toast.show({
+        type: "error",
+        text1: "Could Not Start Fonepay",
+        text2: error?.message || "Please try again.",
+      });
+    } finally {
+      setStartingFonepay(false);
+    }
+  };
+
+  const handleFonepaySuccess = async () => {
+    await AsyncStorage.removeItem(FONEPAY_SESSION_KEY).catch(() => {});
+    setCheckoutVisible(false);
+    setActiveSession(null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    Toast.show({
+      type: "success",
+      text1: "Welcome to Soulmate VIP!",
+      text2: "Your Fonepay payment is confirmed.",
+    });
+    await loadStatus();
+  };
+
+  const handleFonepayClose = async () => {
+    await AsyncStorage.removeItem(FONEPAY_SESSION_KEY).catch(() => {});
+    setCheckoutVisible(false);
+    setActiveSession(null);
+  };
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -289,6 +366,31 @@ export default function PaymentSettings() {
                 <Text style={[styles.sectionSubheading, { color: colors.textSecondary }]}>
                   Add another 30 days to your VIP access anytime
                 </Text>
+
+                {fonepayEnabled ? (
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.fonepayBtn,
+                      startingFonepay && { opacity: 0.6 },
+                      pressed && !startingFonepay && { transform: [{ scale: 0.98 }] },
+                    ]}
+                    onPress={handleStartFonepay}
+                    disabled={startingFonepay}
+                  >
+                    {startingFonepay ? (
+                      <ActivityIndicator color="#ffffff" size="small" />
+                    ) : (
+                      <View style={styles.fonepayBtnContent}>
+                        <Ionicons name="qr-code-outline" size={20} color="#ffffff" />
+                        <Text style={styles.fonepayBtnText}>Extend via Fonepay</Text>
+                      </View>
+                    )}
+                  </Pressable>
+                ) : (
+                  <Text style={[styles.sectionSubheading, { color: colors.textSecondary }]}>
+                    Fonepay checkout is currently unavailable.
+                  </Text>
+                )}
               </View>
             </View>
           ) : (
@@ -315,22 +417,6 @@ export default function PaymentSettings() {
                   <Text style={styles.heroSubtitle}>
                     Get up to 4x more sparks! Enjoy unlimited right-swipes, daily boosts to reach top profiles, and 5 Super Likes every day.
                   </Text>
-
-                  {/* Trust Pills */}
-                  <View style={styles.trustPillRow}>
-                    <View style={styles.trustPill}>
-                      <Ionicons name="infinite-outline" size={13} color="#ffffff" />
-                      <Text style={styles.trustPillText}>Unlimited Swipes</Text>
-                    </View>
-                    <View style={styles.trustPill}>
-                      <Ionicons name="flash-outline" size={13} color="#ffffff" />
-                      <Text style={styles.trustPillText}>5 Super Likes/Day</Text>
-                    </View>
-                    <View style={styles.trustPill}>
-                      <Ionicons name="rocket-outline" size={13} color="#ffffff" />
-                      <Text style={styles.trustPillText}>1 Daily Boost</Text>
-                    </View>
-                  </View>
                 </LinearGradient>
               </View>
 
@@ -466,14 +552,46 @@ export default function PaymentSettings() {
                 {/* Payment Gateway Options */}
                 <View style={styles.gatewaySection}>
                   <Text style={[styles.gatewayHeading, { color: colors.text }]}>
-                    Payment method integration pending
+                    Checkout with Fonepay
                   </Text>
+                  {fonepayEnabled ? (
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.fonepayBtn,
+                        startingFonepay && { opacity: 0.6 },
+                        pressed && !startingFonepay && { transform: [{ scale: 0.98 }] },
+                      ]}
+                      onPress={handleStartFonepay}
+                      disabled={startingFonepay}
+                    >
+                      {startingFonepay ? (
+                        <ActivityIndicator color="#ffffff" size="small" />
+                      ) : (
+                        <View style={styles.fonepayBtnContent}>
+                          <Ionicons name="qr-code-outline" size={20} color="#ffffff" />
+                          <Text style={styles.fonepayBtnText}>Pay with Fonepay (QR / Bank App)</Text>
+                        </View>
+                      )}
+                    </Pressable>
+                  ) : (
+                    <Text style={[styles.planSubtitle, { color: colors.textSecondary }]}>
+                      Fonepay checkout is currently disabled.
+                    </Text>
+                  )}
                 </View>
               </View>
             </View>
           )}
         </ScrollView>
       )}
+
+      <FonepayCheckoutModal
+        visible={checkoutVisible}
+        session={activeSession}
+        banks={fonepayBanks}
+        onSuccess={handleFonepaySuccess}
+        onClose={handleFonepayClose}
+      />
     </View>
   );
 }
@@ -569,28 +687,6 @@ const styles = StyleSheet.create({
     color: "rgba(255, 255, 255, 0.95)",
     lineHeight: 19,
     marginBottom: 14,
-  },
-  trustPillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  trustPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(0, 0, 0, 0.18)",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.22)",
-  },
-  trustPillText: {
-    color: "#ffffff",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.2,
   },
   expiryBadge: {
     flexDirection: "row",
@@ -890,5 +986,25 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     marginBottom: 4,
+  },
+  fonepayBtn: {
+    backgroundColor: "#dc2626",
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fonepayBtnContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  fonepayBtnText: {
+    color: "#ffffff",
+    fontSize: 15,
+    fontWeight: "800",
+    letterSpacing: 0.2,
   },
 });

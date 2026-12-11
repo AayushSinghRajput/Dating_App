@@ -30,6 +30,7 @@ import callRoutes from "./routes/callRoutes.js";
 import legalRoutes from "./routes/legalRoutes.js";
 import configRoutes from "./routes/configRoutes.js";
 import AppConfig from "./models/appConfigModel.js";
+import { startFonepayJobs } from "./jobs/fonepayReconcile.js";
 
 dotenv.config();
 validateEnv();
@@ -171,7 +172,10 @@ app.get("/health", (req, res) => {
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-server.listen(PORT, "0.0.0.0", () => console.log(`Server running on port ${PORT}`));
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server running on port ${PORT}`);
+  startFonepayJobs();
+});
 
 function gracefulShutdown(signal) {
   console.log(`${signal} received: shutting down gracefully`);
