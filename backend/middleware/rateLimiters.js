@@ -17,3 +17,13 @@ export const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many attempts. Please try again in a few minutes." },
 });
+
+// Rate limit for payment initiation and verification to prevent QR/API abuse.
+export const paymentLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => (req.user?.id ? `user:${req.user.id}` : req.ip),
+  message: { message: "Too many payment requests. Please wait a moment and try again." },
+});

@@ -30,6 +30,20 @@ export const getFonepayBanks = async (req, res) => {
   }
 };
 
+function formatQrSessionResponse(transaction, qr = {}) {
+  const meta = transaction.providerMeta || {};
+  return {
+    transactionUuid: transaction.transactionUuid,
+    amount: transaction.amount,
+    currency: transaction.currency || "NPR",
+    expiresAt: transaction.expiresAt,
+    qrMessage: qr.qrMessage || meta.qrMessage || "",
+    qrString: qr.qrString || meta.qrString || qr.qrMessage || meta.qrMessage || "",
+    websocketUrl: qr.websocketUrl ?? meta.websocketUrl ?? null,
+    qrDisplayName: qr.qrDisplayName || meta.qrDisplayName || "Soulmate",
+  };
+}
+
 // @desc    Create a pending Fonepay transaction and generate intent QR + WebSocket URL
 // @route   POST /api/payments/fonepay/initiate
 // @access  Private
@@ -49,19 +63,66 @@ export const initiateFonepayPayment = async (req, res) => {
     return res.status(500).json({ message: "Invalid subscription price configuration." });
   }
 
+  const rawIdempotencyKey =
+    (typeof req.get === "function" ? req.get("idempotency-key") : null) ||
+    req.headers?.["idempotency-key"] ||
+    req.body?.idempotencyKey;
+  const idempotencyKey =
+    typeof rawIdempotencyKey === "string" ? rawIdempotencyKey.trim().slice(0, 128) : "";
+
+  if (idempotencyKey) {
+    const existing = await Transaction.findOne({
+      user: userId,
+      provider: "fonepay",
+      idempotencyKey,
+    });
+    if (existing) {
+      if (existing.status === "failed") {
+        return res.status(409).json({
+          message: "Previous payment initiation with this idempotency key failed. Please use a new key.",
+        });
+      }
+      if (!existing.providerMeta?.qrMessage) {
+        return res.status(409).json({
+          message: "Payment initiation is already in progress for this idempotency key.",
+        });
+      }
+      return res.status(200).json(formatQrSessionResponse(existing));
+    }
+  }
+
   const transactionUuid = generateFonepayTransactionId("SLFP");
   const expiresAt = computeFonepayExpiresAt();
 
-  const transaction = await Transaction.create({
-    user: userId,
-    provider: "fonepay",
-    plan,
-    amount,
-    currency: "NPR",
-    status: "pending",
-    transactionUuid,
-    expiresAt,
-  });
+  let transaction;
+  try {
+    transaction = await Transaction.create({
+      user: userId,
+      provider: "fonepay",
+      plan,
+      amount,
+      currency: "NPR",
+      status: "pending",
+      transactionUuid,
+      expiresAt,
+      ...(idempotencyKey ? { idempotencyKey } : {}),
+    });
+  } catch (err) {
+    if (err?.code === 11000 && idempotencyKey) {
+      const existing = await Transaction.findOne({
+        user: userId,
+        provider: "fonepay",
+        idempotencyKey,
+      });
+      if (existing?.providerMeta?.qrMessage) {
+        return res.status(200).json(formatQrSessionResponse(existing));
+      }
+      return res.status(409).json({
+        message: "Payment initiation is already in progress for this idempotency key.",
+      });
+    }
+    throw err;
+  }
 
   try {
     const qr = await generateIntentQr({
@@ -75,19 +136,12 @@ export const initiateFonepayPayment = async (req, res) => {
       terminalId: qr.terminalId,
       websocketUrl: qr.websocketUrl,
       qrDisplayName: qr.qrDisplayName,
+      qrMessage: qr.qrMessage,
+      qrString: qr.qrString,
     };
     await transaction.save();
 
-    return res.status(201).json({
-      transactionUuid,
-      amount,
-      currency: "NPR",
-      expiresAt,
-      qrMessage: qr.qrMessage,
-      qrString: qr.qrString,
-      websocketUrl: qr.websocketUrl,
-      qrDisplayName: qr.qrDisplayName,
-    });
+    return res.status(201).json(formatQrSessionResponse(transaction, qr));
   } catch (err) {
     transaction.status = "failed";
     await transaction.save();

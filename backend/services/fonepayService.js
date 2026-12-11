@@ -109,8 +109,8 @@ export async function markFonepayFailed(transactionUuid) {
  * Verifies a Fonepay transaction against Fonepay and settles/updates DB state.
  */
 export async function verifyAndSyncFonepayTransaction(transaction) {
-  if (transaction.status === "completed") {
-    return { status: "completed", settledNow: false, transaction };
+  if (transaction.status === "completed" || transaction.status === "failed") {
+    return { status: transaction.status, settledNow: false, transaction };
   }
 
   const check = await checkFonepayStatus(transaction);

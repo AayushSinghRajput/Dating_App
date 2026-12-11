@@ -51,6 +51,10 @@ const transactionSchema = new mongoose.Schema(
     providerMeta: {
       type: mongoose.Schema.Types.Mixed,
     },
+    idempotencyKey: {
+      type: String,
+      trim: true,
+    },
     refundStatus: {
       type: String,
       enum: ["none", "requested", "approved", "rejected"],
@@ -69,6 +73,10 @@ const transactionSchema = new mongoose.Schema(
 transactionSchema.index({ user: 1, createdAt: -1 });
 transactionSchema.index({ status: 1, createdAt: -1 });
 transactionSchema.index({ provider: 1, status: 1, expiresAt: 1 });
+transactionSchema.index(
+  { user: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } }
+);
 
 const Transaction = mongoose.model("Transaction", transactionSchema);
 export default Transaction;
