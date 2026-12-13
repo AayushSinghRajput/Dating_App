@@ -112,22 +112,6 @@ export default function ReferralProgram() {
               <Text style={styles.heroSubtitle}>
                 Dating is better together. Invite your single friends to Soulmate — when they join with your code, you both unlock 3 days of complimentary Premium!
               </Text>
-
-              {/* Trust & Perk Badges */}
-              <View style={styles.trustPillRow}>
-                <View style={styles.trustPill}>
-                  <Ionicons name="diamond-outline" size={13} color="#ffffff" />
-                  <Text style={styles.trustPillText}>Free Premium</Text>
-                </View>
-                <View style={styles.trustPill}>
-                  <Ionicons name="sparkles-outline" size={13} color="#ffffff" />
-                  <Text style={styles.trustPillText}>Unlimited Likes</Text>
-                </View>
-                <View style={styles.trustPill}>
-                  <Ionicons name="flash-outline" size={13} color="#ffffff" />
-                  <Text style={styles.trustPillText}>Instant Unlock</Text>
-                </View>
-              </View>
             </LinearGradient>
           </View>
 
@@ -343,29 +327,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: "rgba(255, 255, 255, 0.95)",
     lineHeight: 19,
-    marginBottom: 14,
-  },
-  trustPillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  trustPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(0, 0, 0, 0.18)",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.22)",
-  },
-  trustPillText: {
-    color: "#ffffff",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.2,
   },
   codeCard: {
     marginHorizontal: 16,

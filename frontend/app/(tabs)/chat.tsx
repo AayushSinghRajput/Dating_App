@@ -25,6 +25,7 @@ import { getAllChats, createOrGetChat } from "@/services/chatService";
 import { getMatches, MatchProfile } from "@/services/matchService";
 import ScreenHeader from "@/src/components/ui/ScreenHeader";
 import TabSwipeWrapper from "@/src/components/TabSwipeWrapper";
+import { formatChatTime } from "@/src/utils/dateFormatters";
 import { socket, connectSocket } from "../../utils/socket";
 
 if (
@@ -47,31 +48,6 @@ interface Chat {
 }
 
 type FilterTab = "all" | "unread" | "online";
-
-function formatChatTime(dateInput?: string): string {
-  if (!dateInput) return "";
-  const date = new Date(dateInput);
-  if (isNaN(date.getTime())) return "";
-
-  const now = new Date();
-  const isToday = date.toDateString() === now.toDateString();
-  if (isToday) {
-    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  }
-
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) {
-    return "Yesterday";
-  }
-
-  const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 7) {
-    return date.toLocaleDateString([], { weekday: "short" });
-  }
-
-  return date.toLocaleDateString([], { month: "short", day: "numeric" });
-}
 
 export default function Chats() {
   const router = useRouter();

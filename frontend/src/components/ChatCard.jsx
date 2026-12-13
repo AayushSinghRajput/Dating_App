@@ -1,30 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTheme } from "@/contexts/ThemeContext";
-
-function formatChatTime(dateInput) {
-  if (!dateInput) return "";
-  const date = new Date(dateInput);
-  if (isNaN(date.getTime())) return "";
-
-  const now = new Date();
-  const isToday = date.toDateString() === now.toDateString();
-  if (isToday) {
-    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  }
-
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) {
-    return "Yesterday";
-  }
-
-  const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
-  if (diffDays < 7) {
-    return date.toLocaleDateString([], { weekday: "short" });
-  }
-
-  return date.toLocaleDateString([], { month: "short", day: "numeric" });
-}
+import { formatChatTime } from "@/src/utils/dateFormatters";
 
 export default function ChatCard({ chat, onPress }) {
   const { colors } = useTheme();

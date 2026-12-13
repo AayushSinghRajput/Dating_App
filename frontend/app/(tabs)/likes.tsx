@@ -166,14 +166,15 @@ export default function LikesScreen() {
     });
   };
 
+  const defaultSubtitle = t("likes.subtitle", "See who’s into you and who matched back");
   const subtitle =
     activeTab === "likes"
       ? likes.length > 0
         ? `${likes.length} ${likes.length === 1 ? t("likes.personLikedYou", "person liked you") : t("likes.peopleLikedYou", "people liked you")}`
-        : undefined
+        : defaultSubtitle
       : matches.length > 0
       ? `${matches.length} ${matches.length === 1 ? t("likes.mutualMatch", "mutual match") : t("likes.mutualMatches", "mutual matches")}`
-      : undefined;
+      : defaultSubtitle;
 
   return (
     <TabSwipeWrapper leftTab="/(tabs)/chat" rightTab="/(tabs)">
@@ -459,12 +460,6 @@ export default function LikesScreen() {
                         </View>
                       )}
                     </View>
-
-                    {item.aboutMe ? (
-                      <Text style={styles.matchCardAbout} numberOfLines={2}>
-                        &ldquo;{item.aboutMe}&rdquo;
-                      </Text>
-                    ) : null}
                   </View>
                 </View>
 
@@ -726,7 +721,9 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   matchCard: {
-    width: "100%",
+    width: SCREEN_WIDTH * 0.9,
+    height: 560,
+    alignSelf: "center",
     borderRadius: 22,
     overflow: "hidden",
     borderWidth: 1,
@@ -738,7 +735,7 @@ const styles = StyleSheet.create({
   },
   matchImageContainer: {
     width: "100%",
-    height: 320,
+    flex: 1,
     position: "relative",
   },
   matchCardImage: {
@@ -801,13 +798,6 @@ const styles = StyleSheet.create({
     color: "rgba(255, 255, 255, 0.9)",
     fontSize: 12.5,
     fontWeight: "600",
-  },
-  matchCardAbout: {
-    color: "rgba(255, 255, 255, 0.85)",
-    fontSize: 12.5,
-    fontStyle: "italic",
-    lineHeight: 17,
-    marginTop: 4,
   },
   matchCardActions: {
     flexDirection: "row",

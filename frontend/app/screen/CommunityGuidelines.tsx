@@ -162,22 +162,6 @@ export default function CommunityGuidelines() {
             <Text style={styles.heroSubtitle}>
               Soulmate is built on kindness, authenticity, and enthusiastic consent. We hold every dater to the highest standards of safety and care.
             </Text>
-
-            {/* Value Pills */}
-            <View style={styles.trustPillRow}>
-              <View style={styles.trustPill}>
-                <Ionicons name="heart-outline" size={13} color="#ffffff" />
-                <Text style={styles.trustPillText}>Kind Connections</Text>
-              </View>
-              <View style={styles.trustPill}>
-                <Ionicons name="sparkles-outline" size={13} color="#ffffff" />
-                <Text style={styles.trustPillText}>Zero Catfish</Text>
-              </View>
-              <View style={styles.trustPill}>
-                <Ionicons name="shield-checkmark-outline" size={13} color="#ffffff" />
-                <Text style={styles.trustPillText}>Safe Spaces</Text>
-              </View>
-            </View>
           </LinearGradient>
         </View>
 
@@ -435,29 +419,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: "rgba(255, 255, 255, 0.95)",
     lineHeight: 19,
-    marginBottom: 14,
-  },
-  trustPillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  trustPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(0, 0, 0, 0.18)",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.22)",
-  },
-  trustPillText: {
-    color: "#ffffff",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.2,
   },
   filterRow: {
     flexDirection: "row",
