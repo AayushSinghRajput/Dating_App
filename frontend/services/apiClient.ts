@@ -10,15 +10,14 @@ import { Platform } from "react-native";
 // domain's endpoints.
 
 export const PRODUCTION_API_URL = "https://soulmate-server-kx0e.onrender.com";
-export const LOCAL_API_URL = "http://192.168.1.74:5000";
 
 // When running locally in development (__DEV__ is true):
-// - Uses EXPO_PUBLIC_API_URL from .env if defined, otherwise defaults to LOCAL_API_URL.
+// - Uses EXPO_PUBLIC_API_URL from .env if defined, otherwise falls back to PRODUCTION_API_URL.
 // When built into a standalone release APK (__DEV__ is false):
 // - Automatically routes to Render production backend (PRODUCTION_API_URL)
 //   unless EXPO_PUBLIC_API_URL explicitly provides an https URL.
 export const BASE_URL = __DEV__
-  ? (process.env.EXPO_PUBLIC_API_URL || LOCAL_API_URL)
+  ? (process.env.EXPO_PUBLIC_API_URL || PRODUCTION_API_URL)
   : (process.env.EXPO_PUBLIC_API_URL && process.env.EXPO_PUBLIC_API_URL.startsWith("https://")
       ? process.env.EXPO_PUBLIC_API_URL
       : PRODUCTION_API_URL);

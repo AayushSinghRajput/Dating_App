@@ -237,24 +237,6 @@ export default function LanguageSettings() {
             })}
           </View>
         </View>
-
-        {/* Translation Quality Note */}
-        <View
-          style={[
-            styles.tipCard,
-            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-          ]}
-        >
-          <Ionicons name="heart-circle-outline" size={20} color={colors.accent} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.tipTitle, { color: colors.text }]}>
-              Authentic Local Dating
-            </Text>
-            <Text style={[styles.tipDesc, { color: colors.textSecondary }]}>
-              Soulmate translations are carefully crafted by native speakers for respectful, intuitive dating terms, gestures, and safety alerts.
-            </Text>
-          </View>
-        </View>
       </ScrollView>
     </View>
   );
@@ -481,24 +463,5 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-  },
-  tipCard: {
-    marginHorizontal: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-    marginTop: 4,
-  },
-  tipTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    marginBottom: 2,
-  },
-  tipDesc: {
-    fontSize: 12,
-    lineHeight: 16,
   },
 });

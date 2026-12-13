@@ -230,21 +230,6 @@ export default function Privacy() {
             <Text style={styles.heroSubtitle}>
               Customize who discovers your profile, protect your physical whereabouts, and control what information is shared.
             </Text>
-
-            <View style={styles.quickMetricsRow}>
-              <View style={styles.quickMetricPill}>
-                <Ionicons name="shield-checkmark" size={13} color="#ffffff" />
-                <Text style={styles.quickMetricText}>Zero Data Sales</Text>
-              </View>
-              <View style={styles.quickMetricPill}>
-                <Ionicons name="location-outline" size={13} color="#ffffff" />
-                <Text style={styles.quickMetricText}>Fuzzy Geofencing</Text>
-              </View>
-              <View style={styles.quickMetricPill}>
-                <Ionicons name="lock-closed-outline" size={13} color="#ffffff" />
-                <Text style={styles.quickMetricText}>Encrypted Chats</Text>
-              </View>
-            </View>
           </LinearGradient>
         </View>
 
@@ -683,31 +668,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: "rgba(255, 255, 255, 0.95)",
     lineHeight: 19,
-    marginBottom: 16,
-  },
-  quickMetricsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 2,
-  },
-  quickMetricPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(0, 0, 0, 0.18)",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.22)",
-  },
-  quickMetricText: {
-    color: "#ffffff",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.2,
   },
   sectionWrap: {
     marginHorizontal: 16,

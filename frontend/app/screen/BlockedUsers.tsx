@@ -187,22 +187,6 @@ export default function BlockedUsers() {
             <Text style={styles.heroSubtitle}>
               Blocked daters cannot view your profile, send messages, or discover you in swipe queues. Blocking is 100% discreet and private.
             </Text>
-
-            {/* Trust Badges */}
-            <View style={styles.trustPillRow}>
-              <View style={styles.trustPill}>
-                <Ionicons name="eye-off-outline" size={13} color="#ffffff" />
-                <Text style={styles.trustPillText}>Invisible Profile</Text>
-              </View>
-              <View style={styles.trustPill}>
-                <Ionicons name="close-circle-outline" size={13} color="#ffffff" />
-                <Text style={styles.trustPillText}>Zero Contact</Text>
-              </View>
-              <View style={styles.trustPill}>
-                <Ionicons name="lock-closed-outline" size={13} color="#ffffff" />
-                <Text style={styles.trustPillText}>100% Secret</Text>
-              </View>
-            </View>
           </LinearGradient>
         </View>
 
@@ -500,29 +484,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: "rgba(255, 255, 255, 0.95)",
     lineHeight: 19,
-    marginBottom: 14,
-  },
-  trustPillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  trustPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(0, 0, 0, 0.18)",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.22)",
-  },
-  trustPillText: {
-    color: "#ffffff",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.2,
   },
   loadingBox: {
     padding: 40,

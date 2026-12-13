@@ -27,6 +27,7 @@ import {
 } from "@/services/profileService";
 import { showActionSheet } from "@/src/components/GlobalActionSheet";
 import { PROMPT_QUESTIONS, MAX_PROMPTS, ProfilePrompt } from "@/src/constants/prompts";
+import { calculateProfileStrength } from "@/src/utils/profileHelpers";
 import { radius } from "@/src/theme/radius";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -197,20 +198,18 @@ export default function ProfileEdit() {
     previewPhotoIndex >= 0 && previewPhotoIndex < displayPhotos.length ? previewPhotoIndex : 0;
 
   // Profile completeness score
-  const calculateProfileStrength = () => {
-    let score = 0;
-    if (totalPhotoCount >= 1) score += 25;
-    if (totalPhotoCount >= 3) score += 15;
-    if (bio.trim().length > 15) score += 15;
-    if (name.trim() && age.trim()) score += 10;
-    if (location.trim()) score += 10;
-    if (gender && interestedIn) score += 10;
-    if (profession.trim() || education.trim()) score += 5;
-    if (prompts.some((p) => p.answer.trim().length > 0)) score += 10;
-    return Math.min(100, score);
-  };
-
-  const profileStrength = calculateProfileStrength();
+  const profileStrength = calculateProfileStrength({
+    totalPhotoCount,
+    bio,
+    name,
+    age,
+    location,
+    gender,
+    interestedIn,
+    profession,
+    education,
+    prompts,
+  });
 
   const handleAddPhoto = async () => {
     if (totalPhotoCount >= MAX_PHOTOS) {

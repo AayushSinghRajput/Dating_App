@@ -4,14 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { RTCView } from "react-native-webrtc";
 import { useCall } from "@/contexts/CallContext";
 import { useTheme } from "@/contexts/ThemeContext";
-
-function formatDuration(seconds: number) {
-  const m = Math.floor(seconds / 60)
-    .toString()
-    .padStart(2, "0");
-  const s = (seconds % 60).toString().padStart(2, "0");
-  return `${m}:${s}`;
-}
+import { formatDuration } from "@/src/utils/dateFormatters";
 
 export default function InCallScreen() {
   const { colors } = useTheme();

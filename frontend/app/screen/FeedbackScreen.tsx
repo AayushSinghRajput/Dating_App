@@ -246,22 +246,6 @@ export default function FeedbackScreen() {
               <Text style={styles.heroSubtitle}>
                 Your ideas, bug reports, and suggestions directly guide what we build next for singles across our community.
               </Text>
-
-              {/* Trust Pills */}
-              <View style={styles.trustPillRow}>
-                <View style={styles.trustPill}>
-                  <Ionicons name="mail-outline" size={13} color="#ffffff" />
-                  <Text style={styles.trustPillText}>100% Read</Text>
-                </View>
-                <View style={styles.trustPill}>
-                  <Ionicons name="rocket-outline" size={13} color="#ffffff" />
-                  <Text style={styles.trustPillText}>Continuous Updates</Text>
-                </View>
-                <View style={styles.trustPill}>
-                  <Ionicons name="lock-closed-outline" size={13} color="#ffffff" />
-                  <Text style={styles.trustPillText}>Confidential</Text>
-                </View>
-              </View>
             </LinearGradient>
           </View>
 
@@ -558,29 +542,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: "rgba(255, 255, 255, 0.95)",
     lineHeight: 19,
-    marginBottom: 14,
-  },
-  trustPillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  trustPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(0, 0, 0, 0.18)",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.22)",
-  },
-  trustPillText: {
-    color: "#ffffff",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.2,
   },
   sectionWrap: {
     marginHorizontal: 16,

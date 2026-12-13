@@ -224,22 +224,6 @@ export default function NotificationSettings() {
               <Text style={styles.heroSubtitle}>
                 Control how and when Soulmate alerts you about new matches, likes, messages, and calls.
               </Text>
-
-              {/* Trust Pills */}
-              <View style={styles.trustPillRow}>
-                <View style={styles.trustPill}>
-                  <Ionicons name="flash-outline" size={13} color="#ffffff" />
-                  <Text style={styles.trustPillText}>Instant Delivery</Text>
-                </View>
-                <View style={styles.trustPill}>
-                  <Ionicons name="sparkles-outline" size={13} color="#ffffff" />
-                  <Text style={styles.trustPillText}>Priority Matches</Text>
-                </View>
-                <View style={styles.trustPill}>
-                  <Ionicons name="shield-checkmark-outline" size={13} color="#ffffff" />
-                  <Text style={styles.trustPillText}>Zero Spam</Text>
-                </View>
-              </View>
             </LinearGradient>
           </View>
 
@@ -502,29 +486,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: "rgba(255, 255, 255, 0.95)",
     lineHeight: 19,
-    marginBottom: 14,
-  },
-  trustPillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  trustPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(0, 0, 0, 0.18)",
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.22)",
-  },
-  trustPillText: {
-    color: "#ffffff",
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.2,
   },
   pauseCard: {
     marginHorizontal: 16,

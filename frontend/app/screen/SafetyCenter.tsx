@@ -259,23 +259,6 @@ export default function SafetyCenter() {
                 <Text style={styles.heroSubtitle}>
                   Meet with confidence, keep trusted friends in the loop, and use real-time tools to date on your terms.
                 </Text>
-
-                <View style={styles.quickMetricsRow}>
-                  <View style={styles.quickMetricItem}>
-                    <Ionicons name="location" size={13} color="#ffffff" />
-                    <Text style={styles.quickMetricText}>Live GPS Share</Text>
-                  </View>
-                  <View style={styles.quickMetricDivider} />
-                  <View style={styles.quickMetricItem}>
-                    <Ionicons name="call" size={13} color="#ffffff" />
-                    <Text style={styles.quickMetricText}>SOS Circle</Text>
-                  </View>
-                  <View style={styles.quickMetricDivider} />
-                  <View style={styles.quickMetricItem}>
-                    <Ionicons name="checkmark-done-circle" size={13} color="#ffffff" />
-                    <Text style={styles.quickMetricText}>Date Checklist</Text>
-                  </View>
-                </View>
               </LinearGradient>
             </View>
 
@@ -816,31 +799,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "rgba(255, 255, 255, 0.95)",
     lineHeight: 18,
-    marginBottom: 16,
-  },
-  quickMetricsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "rgba(0, 0, 0, 0.16)",
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  quickMetricItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  quickMetricText: {
-    color: "#ffffff",
-    fontSize: 11,
-    fontWeight: "600",
-  },
-  quickMetricDivider: {
-    width: 1,
-    height: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.25)",
   },
   card: {
     marginHorizontal: 16,

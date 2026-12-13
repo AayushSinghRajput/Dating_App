@@ -135,21 +135,6 @@ export default function PrivacyPolicy() {
             <Text style={styles.heroSubtitle}>
               Where genuine connections meet uncompromising security. We safeguard your identity, photos, and private conversations.
             </Text>
-
-            <View style={styles.heroMetaRow}>
-              <View style={styles.heroMetaPill}>
-                <Ionicons name="time-outline" size={12} color="rgba(255,255,255,0.9)" />
-                <Text style={styles.heroMetaText}>Updated: Oct 2026</Text>
-              </View>
-              <View style={styles.heroMetaPill}>
-                <Ionicons name="document-text-outline" size={12} color="rgba(255,255,255,0.9)" />
-                <Text style={styles.heroMetaText}>v3.4 Official</Text>
-              </View>
-              <View style={styles.heroMetaPill}>
-                <Ionicons name="shield-checkmark-outline" size={12} color="rgba(255,255,255,0.9)" />
-                <Text style={styles.heroMetaText}>GDPR & CCPA</Text>
-              </View>
-            </View>
           </LinearGradient>
         </View>
 
@@ -397,29 +382,6 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: "rgba(255, 255, 255, 0.95)",
     lineHeight: 19,
-    marginBottom: 18,
-  },
-  heroMetaRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 7,
-  },
-  heroMetaPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "rgba(0, 0, 0, 0.18)",
-    paddingVertical: 5,
-    paddingHorizontal: 9,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.18)",
-  },
-  heroMetaText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#ffffff",
   },
   highlightRow: {
     flexDirection: "row",
