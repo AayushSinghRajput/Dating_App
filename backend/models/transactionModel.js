@@ -14,8 +14,12 @@ const transactionSchema = new mongoose.Schema(
     },
     plan: {
       type: String,
-      enum: ["premium_monthly"],
-      default: "premium_monthly",
+      default: "pro_monthly",
+      trim: true,
+    },
+    durationDays: {
+      type: Number,
+      default: 30,
     },
     amount: {
       type: Number,

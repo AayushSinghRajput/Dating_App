@@ -1,11 +1,8 @@
-import User from "../models/userModel.js";
 import Profile from "../models/profileModel.js";
 import {
-  isUserPremium,
+  getUserPlanEntitlements,
   resetIfNewDay,
-  FREE_DAILY_LIKES,
-  FREE_DAILY_SUPER_LIKES,
-  PREMIUM_DAILY_SUPER_LIKES,
+  UNLIMITED_THRESHOLD,
   BOOST_DURATION_MINUTES,
   BOOST_COOLDOWN_HOURS,
 } from "../utils/premium.js";
@@ -15,30 +12,34 @@ import {
 // @access  Private
 export const getPremiumStatus = async (req, res) => {
   const userId = req.user.id;
-  const [user, profile] = await Promise.all([
-    User.findById(userId).select("isPremium premiumExpiresAt").lean(),
+  const [entitlements, profile] = await Promise.all([
+    getUserPlanEntitlements(userId),
     Profile.findOne({ user: userId }).select(
       "likesUsedToday likesDate superLikesUsedToday superLikesDate boostedUntil"
     ),
   ]);
-
-  const premium = await isUserPremium(userId);
 
   if (profile) {
     resetIfNewDay(profile, "likesUsedToday", "likesDate");
     resetIfNewDay(profile, "superLikesUsedToday", "superLikesDate");
   }
 
-  const superLikeLimit = premium ? PREMIUM_DAILY_SUPER_LIKES : FREE_DAILY_SUPER_LIKES;
+  const likesPerDay = entitlements.perks.likesPerDay;
+  const hasUnlimitedLikes = likesPerDay >= UNLIMITED_THRESHOLD;
+  const superLikeLimit = entitlements.perks.superLikesPerDay;
   const likesUsedToday = profile?.likesUsedToday || 0;
   const superLikesUsedToday = profile?.superLikesUsedToday || 0;
   const boostedUntil = profile?.boostedUntil || null;
 
   res.status(200).json({
-    isPremium: premium,
-    premiumExpiresAt: user?.premiumExpiresAt || null,
+    isPremium: entitlements.isPremium,
+    currentPlan: entitlements.currentPlan,
+    premiumStartedAt: entitlements.premiumStartedAt,
+    premiumExpiresAt: entitlements.premiumExpiresAt,
+    daysRemaining: entitlements.daysRemaining,
+    perks: entitlements.perks,
     likesUsedToday,
-    likesRemaining: premium ? null : Math.max(0, FREE_DAILY_LIKES - likesUsedToday),
+    likesRemaining: hasUnlimitedLikes ? null : Math.max(0, likesPerDay - likesUsedToday),
     superLikesUsedToday,
     superLikesRemaining: Math.max(0, superLikeLimit - superLikesUsedToday),
     boostedUntil,
@@ -46,14 +47,14 @@ export const getPremiumStatus = async (req, res) => {
   });
 };
 
-// @desc    Activate a temporary discovery boost (Premium only, once per cooldown window)
+// @desc    Activate a temporary discovery boost (Pro/Premium only, once per cooldown window)
 // @route   POST /api/premium/boost
 // @access  Private
 export const activateBoost = async (req, res) => {
   const userId = req.user.id;
-  const premium = await isUserPremium(userId);
-  if (!premium) {
-    return res.status(403).json({ message: "Boost is a Premium feature. Upgrade to boost your profile." });
+  const entitlements = await getUserPlanEntitlements(userId);
+  if (!entitlements.isPremium && (entitlements.perks.boostsPerDay || 0) <= 0) {
+    return res.status(403).json({ message: "Boost is a Pro feature. Upgrade to boost your profile." });
   }
 
   const profile = await Profile.findOne({ user: userId });

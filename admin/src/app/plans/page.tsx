@@ -16,63 +16,100 @@ import {
   Check,
   X,
   Users,
+  Layers,
 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { adminApi } from "@/lib/api";
+
+interface PlanTier {
+  _id: string;
+  slug: string;
+  name: string;
+  description: string;
+  badgeText: string;
+  accentColor: string;
+  sortOrder: number;
+  isSystem: boolean;
+  active: boolean;
+}
 
 interface Plan {
   _id: string;
   planId: string;
   name: string;
-  tier: "plus" | "gold" | "platinum";
-  billingInterval: "monthly" | "quarterly" | "annual";
+  tier: string;
+  billingInterval: string;
+  durationDays: number;
   price: number;
   currency: string;
   discountPercentage: number;
+  description?: string;
   perks: {
     likesPerDay: number;
+    superLikesPerDay: number;
     superLikesPerMonth: number;
     rewindsPerMonth: number;
+    boostsPerDay: number;
     seeWhoLikedYou: boolean;
     priorityMatches: boolean;
     passportMode: boolean;
+    adFree: boolean;
   };
   active: boolean;
   isPopular: boolean;
+  isDefault?: boolean;
+  sortOrder?: number;
 }
 
 export default function PlansPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [tiers, setTiers] = useState<PlanTier[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [showTierModal, setShowTierModal] = useState(false);
   const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
+  const [editingTier, setEditingTier] = useState<PlanTier | null>(null);
   const [formLoading, setFormLoading] = useState(false);
   const [notification, setNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  // Form states
+  // Plan form states
   const [planId, setPlanId] = useState("");
   const [name, setName] = useState("");
-  const [tier, setTier] = useState<"plus" | "gold" | "platinum">("gold");
-  const [billingInterval, setBillingInterval] = useState<"monthly" | "quarterly" | "annual">("monthly");
-  const [price, setPrice] = useState<number>(14.99);
-  const [currency, setCurrency] = useState("USD");
+  const [tier, setTier] = useState("pro");
+  const [billingInterval, setBillingInterval] = useState("monthly");
+  const [durationDays, setDurationDays] = useState<number>(30);
+  const [price, setPrice] = useState<number>(500);
+  const [currency, setCurrency] = useState("NPR");
   const [discountPercentage, setDiscountPercentage] = useState<number>(0);
+  const [description, setDescription] = useState("");
+  const [sortOrder, setSortOrder] = useState<number>(1);
   const [isPopular, setIsPopular] = useState(false);
   const [active, setActive] = useState(true);
 
   // Perks
   const [likesPerDay, setLikesPerDay] = useState(9999);
-  const [superLikesPerMonth, setSuperLikesPerMonth] = useState(10);
+  const [superLikesPerDay, setSuperLikesPerDay] = useState(5);
   const [rewindsPerMonth, setRewindsPerMonth] = useState(9999);
+  const [boostsPerDay, setBoostsPerDay] = useState(1);
   const [seeWhoLikedYou, setSeeWhoLikedYou] = useState(true);
-  const [priorityMatches, setPriorityMatches] = useState(false);
+  const [priorityMatches, setPriorityMatches] = useState(true);
   const [passportMode, setPassportMode] = useState(false);
+  const [adFree, setAdFree] = useState(true);
+
+  // Tier master form states
+  const [tierSlug, setTierSlug] = useState("");
+  const [tierName, setTierName] = useState("");
+  const [tierDesc, setTierDesc] = useState("");
+  const [tierBadge, setTierBadge] = useState("");
+  const [tierColor, setTierColor] = useState("#d97706");
+  const [tierSortOrder, setTierSortOrder] = useState(2);
 
   const fetchPlans = async () => {
     setLoading(true);
     try {
       const res = await adminApi.getPlans();
       setPlans(res.plans || []);
+      setTiers(res.tiers || []);
     } catch (err: any) {
       console.error("Failed to load plans:", err);
       setNotification({ type: "error", text: "Failed to load subscription plans" });
@@ -86,22 +123,28 @@ export default function PlansPage() {
   }, []);
 
   const openCreateModal = () => {
+    const defaultTier = tiers.find((t) => t.slug !== "free")?.slug || tiers[0]?.slug || "pro";
     setEditingPlan(null);
-    setPlanId(`soulmate_${Date.now()}`);
+    setPlanId(`plan_${Date.now()}`);
     setName("");
-    setTier("gold");
+    setTier(defaultTier);
     setBillingInterval("monthly");
-    setPrice(19.99);
-    setCurrency("USD");
+    setDurationDays(30);
+    setPrice(500);
+    setCurrency("NPR");
     setDiscountPercentage(0);
+    setDescription("");
+    setSortOrder(plans.length);
     setIsPopular(false);
     setActive(true);
     setLikesPerDay(9999);
-    setSuperLikesPerMonth(15);
+    setSuperLikesPerDay(5);
     setRewindsPerMonth(9999);
+    setBoostsPerDay(1);
     setSeeWhoLikedYou(true);
-    setPriorityMatches(false);
+    setPriorityMatches(true);
     setPassportMode(false);
+    setAdFree(true);
     setShowModal(true);
   };
 
@@ -111,17 +154,22 @@ export default function PlansPage() {
     setName(plan.name);
     setTier(plan.tier);
     setBillingInterval(plan.billingInterval);
+    setDurationDays(plan.durationDays ?? (plan.tier === "free" ? 0 : 30));
     setPrice(plan.price);
-    setCurrency(plan.currency);
+    setCurrency(plan.currency || "NPR");
     setDiscountPercentage(plan.discountPercentage || 0);
+    setDescription(plan.description || "");
+    setSortOrder(plan.sortOrder ?? 0);
     setIsPopular(plan.isPopular || false);
     setActive(plan.active);
-    setLikesPerDay(plan.perks?.likesPerDay ?? 9999);
-    setSuperLikesPerMonth(plan.perks?.superLikesPerMonth ?? 5);
-    setRewindsPerMonth(plan.perks?.rewindsPerMonth ?? 9999);
+    setLikesPerDay(plan.perks?.likesPerDay ?? 20);
+    setSuperLikesPerDay(plan.perks?.superLikesPerDay ?? 1);
+    setRewindsPerMonth(plan.perks?.rewindsPerMonth ?? 0);
+    setBoostsPerDay(plan.perks?.boostsPerDay ?? 0);
     setSeeWhoLikedYou(plan.perks?.seeWhoLikedYou ?? false);
     setPriorityMatches(plan.perks?.priorityMatches ?? false);
     setPassportMode(plan.perks?.passportMode ?? false);
+    setAdFree(plan.perks?.adFree ?? false);
     setShowModal(true);
   };
 
@@ -134,18 +182,24 @@ export default function PlansPage() {
       name,
       tier,
       billingInterval,
+      durationDays: Number(durationDays) || 0,
       price: Number(price),
-      currency,
+      currency: currency || "NPR",
       discountPercentage: Number(discountPercentage) || 0,
+      description,
+      sortOrder: Number(sortOrder) || 0,
       isPopular,
       active,
       perks: {
         likesPerDay: Number(likesPerDay),
-        superLikesPerMonth: Number(superLikesPerMonth),
+        superLikesPerDay: Number(superLikesPerDay),
+        superLikesPerMonth: Number(superLikesPerDay) * 30,
         rewindsPerMonth: Number(rewindsPerMonth),
+        boostsPerDay: Number(boostsPerDay),
         seeWhoLikedYou,
         priorityMatches,
         passportMode,
+        adFree,
       },
     };
 
@@ -187,14 +241,81 @@ export default function PlansPage() {
     }
   };
 
+  // Tier Master CRUD handlers
+  const openCreateTierModal = () => {
+    setEditingTier(null);
+    setTierSlug("");
+    setTierName("");
+    setTierDesc("");
+    setTierBadge("");
+    setTierColor("#d97706");
+    setTierSortOrder(tiers.length);
+    setShowTierModal(true);
+  };
+
+  const openEditTierModal = (t: PlanTier) => {
+    setEditingTier(t);
+    setTierSlug(t.slug);
+    setTierName(t.name);
+    setTierDesc(t.description || "");
+    setTierBadge(t.badgeText || "");
+    setTierColor(t.accentColor || "#d97706");
+    setTierSortOrder(t.sortOrder ?? 0);
+    setShowTierModal(true);
+  };
+
+  const handleSaveTier = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormLoading(true);
+    try {
+      if (editingTier) {
+        await adminApi.updatePlanTier(editingTier._id, {
+          name: tierName,
+          description: tierDesc,
+          badgeText: tierBadge,
+          accentColor: tierColor,
+          sortOrder: Number(tierSortOrder) || 0,
+        });
+        setNotification({ type: "success", text: "Plan tier updated." });
+      } else {
+        await adminApi.createPlanTier({
+          slug: tierSlug,
+          name: tierName,
+          description: tierDesc,
+          badgeText: tierBadge,
+          accentColor: tierColor,
+          sortOrder: Number(tierSortOrder) || 0,
+        });
+        setNotification({ type: "success", text: "New plan tier added to master table." });
+      }
+      setShowTierModal(false);
+      fetchPlans();
+    } catch (err: any) {
+      setNotification({ type: "error", text: err.message || "Failed to save plan tier." });
+    } finally {
+      setFormLoading(false);
+    }
+  };
+
+  const handleDeleteTier = async (t: PlanTier) => {
+    if (!confirm(`Delete plan tier "${t.name}"?`)) return;
+    try {
+      await adminApi.deletePlanTier(t._id);
+      setNotification({ type: "success", text: "Plan tier deleted." });
+      fetchPlans();
+    } catch (err: any) {
+      setNotification({ type: "error", text: err.message || "Failed to delete plan tier." });
+    }
+  };
+
   const activePlansCount = plans.filter((p) => p.active).length;
   const popularPlan = plans.find((p) => p.isPopular);
 
   return (
     <div className="flex-1 flex flex-col bg-slate-950 text-slate-100 min-h-screen">
       <Header
-        title="Subscription Plan Editor & Pricing Configurator"
-        description="Configure tier pricing, discount campaigns, perks quotas, and feature entitlements for user paywalls."
+        title="Subscription Plan Editor & Master Tiers"
+        description="Manage the Plan Tier master table and configure NPR pricing, 30-day billing durations, and feature entitlements."
       />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 flex-1 max-w-7xl w-full mx-auto">
@@ -232,7 +353,7 @@ export default function PlansPage() {
             <div className="text-2xl sm:text-3xl font-extrabold text-white mt-2">
               {plans.length}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">Available in plan registry</p>
+            <p className="text-[11px] text-slate-500 mt-1">{tiers.length} tier(s) in master table</p>
           </div>
 
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg">
@@ -245,7 +366,7 @@ export default function PlansPage() {
             <div className="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-2">
               {activePlansCount}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">Ready for app store purchases</p>
+            <p className="text-[11px] text-slate-500 mt-1">Reflected immediately in app</p>
           </div>
 
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg">
@@ -258,7 +379,7 @@ export default function PlansPage() {
             <div className="text-lg sm:text-xl font-extrabold text-white mt-2 truncate">
               {popularPlan ? popularPlan.name : "None designated"}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">Highlighted with gold ribbon in-app</p>
+            <p className="text-[11px] text-slate-500 mt-1">Highlighted with Pro ribbon in-app</p>
           </div>
 
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
@@ -274,6 +395,71 @@ export default function PlansPage() {
             >
               <span>Manage active user accounts →</span>
             </Link>
+          </div>
+        </div>
+
+        {/* Plan Tiers Master Table */}
+        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <Layers className="w-4 h-4 text-amber-400" />
+                <span>Plan Tiers Master Table</span>
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Add or edit plan tiers here instead of hardcoded enums. Plans link to these tiers.
+              </p>
+            </div>
+            <button
+              onClick={openCreateTierModal}
+              className="py-1.5 px-3 rounded-xl font-semibold text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Tier</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            {tiers.map((t) => (
+              <div
+                key={t._id}
+                className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: t.accentColor || "#e63946" }}
+                />
+                <div>
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span>{t.name}</span>
+                    <span className="text-[10px] font-mono text-slate-500">({t.slug})</span>
+                    {t.isSystem && (
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 uppercase">
+                        System
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 ml-2">
+                  <button
+                    onClick={() => openEditTierModal(t)}
+                    className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
+                    title="Edit Tier"
+                  >
+                    <Edit className="w-3 h-3" />
+                  </button>
+                  {!t.isSystem && (
+                    <button
+                      onClick={() => handleDeleteTier(t)}
+                      className="p-1 rounded-lg hover:bg-rose-500/20 text-slate-400 hover:text-rose-400"
+                      title="Delete Tier"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -335,15 +521,7 @@ export default function PlansPage() {
                       <span className="text-[11px] font-mono text-slate-500">{plan.planId}</span>
                     </div>
 
-                    <span
-                      className={`px-2 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-wider ${
-                        plan.tier === "platinum"
-                          ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
-                          : plan.tier === "gold"
-                          ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                          : "bg-sky-500/20 text-sky-300 border border-sky-500/30"
-                      }`}
-                    >
+                    <span className="px-2 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">
                       {plan.tier}
                     </span>
                   </div>
@@ -351,10 +529,10 @@ export default function PlansPage() {
                   {/* Price Block */}
                   <div className="mt-4 flex items-baseline gap-2">
                     <span className="text-3xl font-black text-white font-mono">
-                      ${plan.price.toFixed(2)}
+                      {plan.currency === "NPR" ? "Rs." : plan.currency} {plan.price}
                     </span>
                     <span className="text-xs text-slate-400 uppercase font-semibold">
-                      / {plan.billingInterval}
+                      {plan.durationDays > 0 ? `/ ${plan.durationDays} days` : "/ forever"}
                     </span>
                     {plan.discountPercentage > 0 && (
                       <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
@@ -363,15 +541,19 @@ export default function PlansPage() {
                     )}
                   </div>
 
+                  {plan.description && (
+                    <p className="text-xs text-slate-400 mt-2">{plan.description}</p>
+                  )}
+
                   {/* Perks List */}
                   <div className="mt-5 space-y-2.5 border-t border-slate-800/80 pt-4 text-xs text-slate-300">
                     <div className="flex items-center gap-2">
                       <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span>{plan.perks?.likesPerDay > 900 ? "Unlimited Likes" : `${plan.perks?.likesPerDay} Likes/Day`}</span>
+                      <span>{plan.perks?.likesPerDay >= 9999 ? "Unlimited Likes" : `${plan.perks?.likesPerDay} Likes / Day`}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span>{plan.perks?.superLikesPerMonth} SuperLikes / month</span>
+                      <span>{plan.perks?.superLikesPerDay ?? 1} Super Likes / Day</span>
                     </div>
                     <div className="flex items-center gap-2">
                       {plan.perks?.seeWhoLikedYou ? (
@@ -384,23 +566,23 @@ export default function PlansPage() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      {plan.perks?.priorityMatches ? (
+                      {(plan.perks?.boostsPerDay ?? 0) > 0 ? (
                         <Check className="w-4 h-4 text-emerald-400 shrink-0" />
                       ) : (
                         <X className="w-4 h-4 text-slate-600 shrink-0" />
                       )}
-                      <span className={plan.perks?.priorityMatches ? "" : "text-slate-500"}>
-                        Priority Deck Placement
+                      <span className={(plan.perks?.boostsPerDay ?? 0) > 0 ? "" : "text-slate-500"}>
+                        {plan.perks?.boostsPerDay || 0} Daily Profile Boost
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      {plan.perks?.passportMode ? (
+                      {(plan.perks?.rewindsPerMonth ?? 0) > 0 ? (
                         <Check className="w-4 h-4 text-emerald-400 shrink-0" />
                       ) : (
                         <X className="w-4 h-4 text-slate-600 shrink-0" />
                       )}
-                      <span className={plan.perks?.passportMode ? "" : "text-slate-500"}>
-                        Passport Travel Mode
+                      <span className={(plan.perks?.rewindsPerMonth ?? 0) > 0 ? "" : "text-slate-500"}>
+                        {(plan.perks?.rewindsPerMonth ?? 0) >= 9999 ? "Unlimited Rewinds" : `${plan.perks?.rewindsPerMonth ?? 0} Rewinds`}
                       </span>
                     </div>
                   </div>
@@ -437,13 +619,15 @@ export default function PlansPage() {
                     >
                       <Edit className="w-3.5 h-3.5" />
                     </button>
-                    <button
-                      onClick={() => handleDelete(plan._id, plan.name)}
-                      className="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors"
-                      title="Delete Plan"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {!plan.isDefault && plan.planId !== "free" && (
+                      <button
+                        onClick={() => handleDelete(plan._id, plan.name)}
+                        className="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors"
+                        title="Delete Plan"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -478,7 +662,7 @@ export default function PlansPage() {
                       type="text"
                       value={planId}
                       onChange={(e) => setPlanId(e.target.value)}
-                      placeholder="e.g. soulmate_gold_monthly"
+                      placeholder="e.g. pro_monthly"
                       required
                       disabled={!!editingPlan}
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500 font-mono disabled:opacity-60"
@@ -493,51 +677,65 @@ export default function PlansPage() {
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Soulmate Gold VIP"
+                      placeholder="e.g. Soulmate Pro"
                       required
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
                     />
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
+                    Short Description
+                  </label>
+                  <input
+                    type="text"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="e.g. 30 days of unlimited likes, boosts, and full visibility."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
+                  />
+                </div>
+
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
-                      Tier Level
+                      Tier (Master Table)
                     </label>
                     <select
                       value={tier}
-                      onChange={(e: any) => setTier(e.target.value)}
+                      onChange={(e) => setTier(e.target.value)}
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
                     >
-                      <option value="plus">Plus</option>
-                      <option value="gold">Gold</option>
-                      <option value="platinum">Platinum</option>
+                      {tiers.map((t) => (
+                        <option key={t._id} value={t.slug}>
+                          {t.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
-                      Billing Interval
-                    </label>
-                    <select
-                      value={billingInterval}
-                      onChange={(e: any) => setBillingInterval(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
-                    >
-                      <option value="monthly">Monthly</option>
-                      <option value="quarterly">Quarterly</option>
-                      <option value="annual">Annual</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
-                      Price ($ USD)
+                      Duration (Days)
                     </label>
                     <input
                       type="number"
-                      step="0.01"
+                      min="0"
+                      value={durationDays}
+                      onChange={(e) => setDurationDays(parseInt(e.target.value, 10) || 0)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500 font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
+                      Price ({currency})
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
                       value={price}
                       onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
                       required
@@ -546,7 +744,20 @@ export default function PlansPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
+                      Billing Label
+                    </label>
+                    <input
+                      type="text"
+                      value={billingInterval}
+                      onChange={(e) => setBillingInterval(e.target.value)}
+                      placeholder="monthly / forever"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
+                    />
+                  </div>
+
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
                       Discount % Badge
@@ -570,7 +781,7 @@ export default function PlansPage() {
                       className="rounded accent-amber-500"
                     />
                     <label htmlFor="popularCheck" className="text-xs text-amber-300 font-bold cursor-pointer">
-                      Mark as &ldquo;Most Popular&rdquo;
+                      Mark Popular
                     </label>
                   </div>
                 </div>
@@ -578,23 +789,11 @@ export default function PlansPage() {
                 {/* Perks Configuration */}
                 <div className="pt-2">
                   <div className="text-[11px] font-semibold text-slate-400 mb-2 uppercase tracking-wider">
-                    Tier Feature Entitlements
+                    Feature Entitlements
                   </div>
 
                   <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
                     <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[10px] text-slate-400 mb-1 uppercase font-semibold">
-                          SuperLikes / Month
-                        </label>
-                        <input
-                          type="number"
-                          value={superLikesPerMonth}
-                          onChange={(e) => setSuperLikesPerMonth(parseInt(e.target.value, 10) || 0)}
-                          className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono"
-                        />
-                      </div>
-
                       <div>
                         <label className="block text-[10px] text-slate-400 mb-1 uppercase font-semibold">
                           Likes / Day (9999 = Unlimited)
@@ -606,9 +805,45 @@ export default function PlansPage() {
                           className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono"
                         />
                       </div>
+
+                      <div>
+                        <label className="block text-[10px] text-slate-400 mb-1 uppercase font-semibold">
+                          SuperLikes / Day
+                        </label>
+                        <input
+                          type="number"
+                          value={superLikesPerDay}
+                          onChange={(e) => setSuperLikesPerDay(parseInt(e.target.value, 10) || 0)}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] text-slate-400 mb-1 uppercase font-semibold">
+                          Rewinds / Month (9999 = Unlimited)
+                        </label>
+                        <input
+                          type="number"
+                          value={rewindsPerMonth}
+                          onChange={(e) => setRewindsPerMonth(parseInt(e.target.value, 10) || 0)}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] text-slate-400 mb-1 uppercase font-semibold">
+                          Boosts / Day
+                        </label>
+                        <input
+                          type="number"
+                          value={boostsPerDay}
+                          onChange={(e) => setBoostsPerDay(parseInt(e.target.value, 10) || 0)}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white font-mono"
+                        />
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2 pt-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
                       <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                         <input
                           type="checkbox"
@@ -626,7 +861,7 @@ export default function PlansPage() {
                           onChange={(e) => setPriorityMatches(e.target.checked)}
                           className="rounded accent-rose-500"
                         />
-                        <span>Priority Placement</span>
+                        <span>Priority</span>
                       </label>
 
                       <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
@@ -636,7 +871,17 @@ export default function PlansPage() {
                           onChange={(e) => setPassportMode(e.target.checked)}
                           className="rounded accent-rose-500"
                         />
-                        <span>Passport Travel</span>
+                        <span>Passport</span>
+                      </label>
+
+                      <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={adFree}
+                          onChange={(e) => setAdFree(e.target.checked)}
+                          className="rounded accent-rose-500"
+                        />
+                        <span>Ad-Free</span>
                       </label>
                     </div>
                   </div>
@@ -656,6 +901,99 @@ export default function PlansPage() {
                     className="px-5 py-2 rounded-xl font-semibold text-xs bg-gradient-to-r from-rose-600 to-pink-500 hover:from-rose-500 hover:to-pink-400 text-white shadow-lg shadow-rose-600/20"
                   >
                     {formLoading ? "Saving..." : editingPlan ? "Update Plan" : "Create Plan"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Create / Edit Plan Tier Modal */}
+        {showTierModal && (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+              <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-bold text-white">
+                  <Layers className="w-4 h-4 text-amber-400" />
+                  <span>{editingTier ? "Edit Plan Tier" : "Add Plan Tier"}</span>
+                </div>
+                <button
+                  onClick={() => setShowTierModal(false)}
+                  className="text-slate-400 hover:text-white font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveTier} className="p-6 space-y-4">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
+                    Tier Slug
+                  </label>
+                  <input
+                    type="text"
+                    value={tierSlug}
+                    onChange={(e) => setTierSlug(e.target.value)}
+                    placeholder="e.g. vip"
+                    required
+                    disabled={!!editingTier}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono disabled:opacity-60"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
+                    Tier Name
+                  </label>
+                  <input
+                    type="text"
+                    value={tierName}
+                    onChange={(e) => setTierName(e.target.value)}
+                    placeholder="e.g. VIP"
+                    required
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
+                      Accent Color
+                    </label>
+                    <input
+                      type="color"
+                      value={tierColor}
+                      onChange={(e) => setTierColor(e.target.value)}
+                      className="w-full h-9 bg-slate-950 border border-slate-800 rounded-xl px-1 py-1 cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
+                      Sort Order
+                    </label>
+                    <input
+                      type="number"
+                      value={tierSortOrder}
+                      onChange={(e) => setTierSortOrder(parseInt(e.target.value, 10) || 0)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setShowTierModal(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={formLoading}
+                    className="px-5 py-2 rounded-xl font-semibold text-xs bg-amber-500 hover:bg-amber-400 text-slate-950"
+                  >
+                    {formLoading ? "Saving..." : editingTier ? "Update Tier" : "Add Tier"}
                   </button>
                 </div>
               </form>

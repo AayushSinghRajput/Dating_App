@@ -11,16 +11,24 @@ const planSchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
+      trim: true,
     },
     tier: {
       type: String,
-      enum: ["plus", "gold", "platinum"],
       required: true,
+      lowercase: true,
+      trim: true,
     },
     billingInterval: {
       type: String,
-      enum: ["monthly", "quarterly", "annual"],
       default: "monthly",
+      lowercase: true,
+      trim: true,
+    },
+    durationDays: {
+      type: Number,
+      default: 30,
+      min: 0,
     },
     price: {
       type: Number,
@@ -29,8 +37,9 @@ const planSchema = new mongoose.Schema(
     },
     currency: {
       type: String,
-      default: "USD",
+      default: "NPR",
       uppercase: true,
+      trim: true,
     },
     discountPercentage: {
       type: Number,
@@ -38,14 +47,29 @@ const planSchema = new mongoose.Schema(
       min: 0,
       max: 100,
     },
+    description: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     perks: {
-      likesPerDay: { type: Number, default: 9999 },
-      superLikesPerMonth: { type: Number, default: 5 },
-      rewindsPerMonth: { type: Number, default: 9999 },
-      seeWhoLikedYou: { type: Boolean, default: true },
+      likesPerDay: { type: Number, default: 20 },
+      superLikesPerDay: { type: Number, default: 1 },
+      superLikesPerMonth: { type: Number, default: 30 },
+      rewindsPerMonth: { type: Number, default: 0 },
+      boostsPerDay: { type: Number, default: 0 },
+      seeWhoLikedYou: { type: Boolean, default: false },
       priorityMatches: { type: Boolean, default: false },
       passportMode: { type: Boolean, default: false },
+      adFree: { type: Boolean, default: false },
     },
+    features: [
+      {
+        title: { type: String, required: true, trim: true },
+        description: { type: String, default: "", trim: true },
+        includedInFree: { type: Boolean, default: false },
+      },
+    ],
     active: {
       type: Boolean,
       default: true,
@@ -53,6 +77,14 @@ const planSchema = new mongoose.Schema(
     isPopular: {
       type: Boolean,
       default: false,
+    },
+    isDefault: {
+      type: Boolean,
+      default: false,
+    },
+    sortOrder: {
+      type: Number,
+      default: 0,
     },
   },
   { timestamps: true }
