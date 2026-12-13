@@ -82,6 +82,10 @@ import {
   createPlan,
   updatePlan,
   deletePlan,
+  listPlanTiers,
+  createPlanTier,
+  updatePlanTier,
+  deletePlanTier,
 } from "../controllers/adminPlanController.js";
 import {
   getAppConfig,
@@ -256,6 +260,10 @@ router.patch("/flags/:id", updateFeatureFlag);
 router.delete("/flags/:id", deleteFeatureFlag);
 
 // Subscription Plan Editor & Pricing Configurator (Feature 26)
+router.get("/plan-tiers", listPlanTiers);
+router.post("/plan-tiers", createPlanTier);
+router.patch("/plan-tiers/:id", updatePlanTier);
+router.delete("/plan-tiers/:id", deletePlanTier);
 router.get("/plans", listPlans);
 router.post("/plans", createPlan);
 router.patch("/plans/:id", updatePlan);

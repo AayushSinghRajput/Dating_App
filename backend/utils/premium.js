@@ -1,16 +1,148 @@
 import User from "../models/userModel.js";
+import Plan from "../models/planModel.js";
+import { ensureDefaultTiersAndPlans } from "../config/plans.js";
 
 export const FREE_DAILY_LIKES = 20;
 export const FREE_DAILY_SUPER_LIKES = 1;
 export const PREMIUM_DAILY_SUPER_LIKES = 5;
 export const BOOST_DURATION_MINUTES = 30;
 export const BOOST_COOLDOWN_HOURS = 24;
+export const UNLIMITED_THRESHOLD = 9999;
+
+const BASE_FREE_PERKS = {
+  likesPerDay: FREE_DAILY_LIKES,
+  superLikesPerDay: FREE_DAILY_SUPER_LIKES,
+  superLikesPerMonth: 30,
+  rewindsPerMonth: 0,
+  boostsPerDay: 0,
+  seeWhoLikedYou: false,
+  priorityMatches: false,
+  passportMode: false,
+  adFree: false,
+};
+
+function mergePerks(freePerks = {}, paidPerks = {}) {
+  return {
+    likesPerDay: Math.max(
+      Number(freePerks.likesPerDay ?? BASE_FREE_PERKS.likesPerDay),
+      Number(paidPerks.likesPerDay ?? 0)
+    ),
+    superLikesPerDay: Math.max(
+      Number(freePerks.superLikesPerDay ?? BASE_FREE_PERKS.superLikesPerDay),
+      Number(paidPerks.superLikesPerDay ?? 0)
+    ),
+    superLikesPerMonth: Math.max(
+      Number(freePerks.superLikesPerMonth ?? BASE_FREE_PERKS.superLikesPerMonth),
+      Number(paidPerks.superLikesPerMonth ?? 0)
+    ),
+    rewindsPerMonth: Math.max(
+      Number(freePerks.rewindsPerMonth ?? BASE_FREE_PERKS.rewindsPerMonth),
+      Number(paidPerks.rewindsPerMonth ?? 0)
+    ),
+    boostsPerDay: Math.max(
+      Number(freePerks.boostsPerDay ?? BASE_FREE_PERKS.boostsPerDay),
+      Number(paidPerks.boostsPerDay ?? 0)
+    ),
+    seeWhoLikedYou: Boolean(freePerks.seeWhoLikedYou || paidPerks.seeWhoLikedYou),
+    priorityMatches: Boolean(freePerks.priorityMatches || paidPerks.priorityMatches),
+    passportMode: Boolean(freePerks.passportMode || paidPerks.passportMode),
+    adFree: Boolean(freePerks.adFree || paidPerks.adFree),
+  };
+}
+
+/**
+ * Resolves the user's active subscription state and effective perks.
+ * - Automatically downgrades expired Pro/paid users back to Free.
+ * - Paid plans always inherit all Free plan perks plus their own perks.
+ */
+export async function getUserPlanEntitlements(userId) {
+  await ensureDefaultTiersAndPlans();
+
+  const user = await User.findById(userId)
+    .select("isPremium currentPlan premiumStartedAt premiumExpiresAt")
+    .lean();
+
+  const freePlan = await Plan.findOne({
+    $or: [{ planId: "free" }, { tier: "free", isDefault: true }],
+  }).lean();
+
+  const freePerks = mergePerks(BASE_FREE_PERKS, freePlan?.perks || {});
+
+  if (!user) {
+    return {
+      isPremium: false,
+      currentPlan: "free",
+      premiumStartedAt: null,
+      premiumExpiresAt: null,
+      daysRemaining: 0,
+      perks: freePerks,
+    };
+  }
+
+  const now = new Date();
+  const isExpired = Boolean(
+    user.isPremium && user.premiumExpiresAt && new Date(user.premiumExpiresAt) <= now
+  );
+
+  if (isExpired) {
+    await User.updateOne(
+      { _id: userId },
+      { $set: { isPremium: false, currentPlan: "free" } }
+    );
+    return {
+      isPremium: false,
+      currentPlan: "free",
+      premiumStartedAt: user.premiumStartedAt || null,
+      premiumExpiresAt: user.premiumExpiresAt || null,
+      daysRemaining: 0,
+      perks: freePerks,
+    };
+  }
+
+  if (!user.isPremium) {
+    return {
+      isPremium: false,
+      currentPlan: "free",
+      premiumStartedAt: null,
+      premiumExpiresAt: null,
+      daysRemaining: 0,
+      perks: freePerks,
+    };
+  }
+
+  const subscribedPlanId = user.currentPlan && user.currentPlan !== "free" ? user.currentPlan : "pro_monthly";
+  let paidPlan = await Plan.findOne({ planId: subscribedPlanId }).lean();
+  if (!paidPlan) {
+    paidPlan = await Plan.findOne({ tier: { $ne: "free" }, active: true }).sort({ price: 1 }).lean();
+  }
+
+  const mergedPerks = mergePerks(freePerks, paidPlan?.perks || {
+    likesPerDay: UNLIMITED_THRESHOLD,
+    superLikesPerDay: PREMIUM_DAILY_SUPER_LIKES,
+    rewindsPerMonth: UNLIMITED_THRESHOLD,
+    boostsPerDay: 1,
+    seeWhoLikedYou: true,
+    priorityMatches: true,
+    adFree: true,
+  });
+
+  const daysRemaining = user.premiumExpiresAt
+    ? Math.max(0, Math.ceil((new Date(user.premiumExpiresAt).getTime() - now.getTime()) / (24 * 60 * 60 * 1000)))
+    : 0;
+
+  return {
+    isPremium: true,
+    currentPlan: paidPlan?.planId || subscribedPlanId,
+    premiumStartedAt: user.premiumStartedAt || null,
+    premiumExpiresAt: user.premiumExpiresAt || null,
+    daysRemaining,
+    perks: mergedPerks,
+  };
+}
 
 export async function isUserPremium(userId) {
-  const user = await User.findById(userId).select("isPremium premiumExpiresAt");
-  if (!user?.isPremium) return false;
-  if (user.premiumExpiresAt && user.premiumExpiresAt < new Date()) return false;
-  return true;
+  const entitlements = await getUserPlanEntitlements(userId);
+  return entitlements.isPremium;
 }
 
 // Resets a daily usage counter back to 0 the first time it's touched on a new

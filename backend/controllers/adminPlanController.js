@@ -1,88 +1,168 @@
 import Plan from "../models/planModel.js";
+import PlanTier from "../models/planTierModel.js";
+import { ensureDefaultTiersAndPlans } from "../config/plans.js";
 import { logAdminAction } from "../utils/auditLogger.js";
 
-const DEFAULT_PLANS = [
-  {
-    planId: "soulmate_plus_monthly",
-    name: "Soulmate Plus",
-    tier: "plus",
-    billingInterval: "monthly",
-    price: 9.99,
-    currency: "USD",
-    discountPercentage: 0,
-    perks: {
-      likesPerDay: 9999,
-      superLikesPerMonth: 5,
-      rewindsPerMonth: 9999,
-      seeWhoLikedYou: false,
-      priorityMatches: false,
-      passportMode: false,
-    },
-    active: true,
-    isPopular: false,
-  },
-  {
-    planId: "soulmate_gold_quarterly",
-    name: "Soulmate Gold",
-    tier: "gold",
-    billingInterval: "quarterly",
-    price: 24.99,
-    currency: "USD",
-    discountPercentage: 15,
-    perks: {
-      likesPerDay: 9999,
-      superLikesPerMonth: 15,
-      rewindsPerMonth: 9999,
-      seeWhoLikedYou: true,
-      priorityMatches: true,
-      passportMode: false,
-    },
-    active: true,
-    isPopular: true,
-  },
-  {
-    planId: "soulmate_platinum_annual",
-    name: "Soulmate Platinum VIP",
-    tier: "platinum",
-    billingInterval: "annual",
-    price: 79.99,
-    currency: "USD",
-    discountPercentage: 35,
-    perks: {
-      likesPerDay: 9999,
-      superLikesPerMonth: 30,
-      rewindsPerMonth: 9999,
-      seeWhoLikedYou: true,
-      priorityMatches: true,
-      passportMode: true,
-    },
-    active: true,
-    isPopular: false,
-  },
-];
+// ============================================================================
+// PLAN TIER MASTER CRUD
+// ============================================================================
+
+// @desc    List all plan tiers (master table)
+// @route   GET /api/admin/plan-tiers
+// @access  Private/Admin
+export const listPlanTiers = async (req, res) => {
+  await ensureDefaultTiersAndPlans();
+  const tiers = await PlanTier.find({}).sort({ sortOrder: 1, createdAt: 1 }).lean();
+  res.status(200).json({ tiers });
+};
+
+// @desc    Create a new plan tier in the master table
+// @route   POST /api/admin/plan-tiers
+// @access  Private/Admin
+export const createPlanTier = async (req, res) => {
+  const { slug, name, description = "", badgeText = "", accentColor = "#e63946", sortOrder = 0, active = true } = req.body;
+
+  if (!slug || !name) {
+    return res.status(400).json({ message: "Tier slug and name are required" });
+  }
+
+  const normalizedSlug = String(slug)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "_");
+
+  if (!normalizedSlug) {
+    return res.status(400).json({ message: "Tier slug must contain alphanumeric characters" });
+  }
+
+  const existing = await PlanTier.findOne({ slug: normalizedSlug });
+  if (existing) {
+    return res.status(400).json({ message: `Plan tier "${normalizedSlug}" already exists.` });
+  }
+
+  const tier = await PlanTier.create({
+    slug: normalizedSlug,
+    name: String(name).trim(),
+    description: String(description || "").trim(),
+    badgeText: String(badgeText || "").trim(),
+    accentColor: String(accentColor || "#e63946").trim(),
+    sortOrder: Number(sortOrder) || 0,
+    isSystem: false,
+    active: Boolean(active),
+  });
+
+  await logAdminAction({
+    adminId: req.user._id,
+    action: "CREATE_PLAN_TIER",
+    targetType: "PlanTier",
+    details: { slug: tier.slug, name: tier.name },
+    req,
+  });
+
+  res.status(201).json({ message: "Plan tier created", tier });
+};
+
+// @desc    Update a plan tier
+// @route   PATCH /api/admin/plan-tiers/:id
+// @access  Private/Admin
+export const updatePlanTier = async (req, res) => {
+  const { id } = req.params;
+  const updates = { ...req.body };
+  delete updates.isSystem;
+  delete updates.slug; // Keep slug stable so existing plans stay linked
+
+  const tier = await PlanTier.findByIdAndUpdate(id, updates, { new: true });
+  if (!tier) return res.status(404).json({ message: "Plan tier not found" });
+
+  await logAdminAction({
+    adminId: req.user._id,
+    action: "UPDATE_PLAN_TIER",
+    targetType: "PlanTier",
+    details: { slug: tier.slug, name: tier.name, active: tier.active },
+    req,
+  });
+
+  res.status(200).json({ message: "Plan tier updated", tier });
+};
+
+// @desc    Delete a plan tier
+// @route   DELETE /api/admin/plan-tiers/:id
+// @access  Private/Admin
+export const deletePlanTier = async (req, res) => {
+  const { id } = req.params;
+  const tier = await PlanTier.findById(id);
+  if (!tier) return res.status(404).json({ message: "Plan tier not found" });
+
+  if (tier.isSystem) {
+    return res.status(400).json({ message: `System tier "${tier.name}" cannot be deleted.` });
+  }
+
+  const plansUsingTier = await Plan.countDocuments({ tier: tier.slug });
+  if (plansUsingTier > 0) {
+    return res.status(400).json({
+      message: `Cannot delete tier "${tier.name}" because ${plansUsingTier} plan(s) use it. Delete or reassign those plans first.`,
+    });
+  }
+
+  await PlanTier.findByIdAndDelete(id);
+
+  await logAdminAction({
+    adminId: req.user._id,
+    action: "DELETE_PLAN_TIER",
+    targetType: "PlanTier",
+    details: { slug: tier.slug },
+    req,
+  });
+
+  res.status(200).json({ message: "Plan tier deleted", id });
+};
+
+// ============================================================================
+// SUBSCRIPTION PLANS CRUD
+// ============================================================================
 
 // @desc    List all subscription plans (seeds defaults if none exist)
 // @route   GET /api/admin/plans
 // @access  Private/Admin
 export const listPlans = async (req, res) => {
-  let plans = await Plan.find({}).sort({ price: 1 }).lean();
+  await ensureDefaultTiersAndPlans();
+  const [plans, tiers] = await Promise.all([
+    Plan.find({}).sort({ sortOrder: 1, price: 1 }).lean(),
+    PlanTier.find({}).sort({ sortOrder: 1, createdAt: 1 }).lean(),
+  ]);
 
-  if (plans.length === 0) {
-    await Plan.insertMany(DEFAULT_PLANS);
-    plans = await Plan.find({}).sort({ price: 1 }).lean();
-  }
-
-  res.status(200).json({ plans });
+  res.status(200).json({ plans, tiers });
 };
 
 // @desc    Create a new subscription plan
 // @route   POST /api/admin/plans
 // @access  Private/Admin
 export const createPlan = async (req, res) => {
-  const { planId, name, tier, billingInterval, price, currency = "USD", discountPercentage = 0, perks = {}, active = true, isPopular = false } = req.body;
+  const {
+    planId,
+    name,
+    tier,
+    billingInterval = "monthly",
+    durationDays,
+    price,
+    currency = "NPR",
+    discountPercentage = 0,
+    description = "",
+    perks = {},
+    features = [],
+    active = true,
+    isPopular = false,
+    sortOrder = 0,
+  } = req.body;
 
-  if (!planId || !name || price === undefined) {
-    return res.status(400).json({ message: "Plan ID, Name, and Price are required" });
+  if (!planId || !name || !tier || price === undefined) {
+    return res.status(400).json({ message: "Plan ID, Name, Tier, and Price are required" });
+  }
+
+  const normalizedTier = String(tier).trim().toLowerCase();
+  const tierDoc = await PlanTier.findOne({ slug: normalizedTier });
+  if (!tierDoc) {
+    return res.status(400).json({ message: `Plan tier "${normalizedTier}" does not exist in the Plan Tier master table.` });
   }
 
   const existing = await Plan.findOne({ planId: planId.trim() });
@@ -90,24 +170,36 @@ export const createPlan = async (req, res) => {
     return res.status(400).json({ message: `Plan with ID "${planId}" already exists.` });
   }
 
+  const resolvedDuration =
+    durationDays !== undefined
+      ? Math.max(0, Number(durationDays) || 0)
+      : normalizedTier === "free"
+      ? 0
+      : 30;
+
   const plan = await Plan.create({
     planId: planId.trim(),
-    name,
-    tier,
-    billingInterval,
+    name: String(name).trim(),
+    tier: normalizedTier,
+    billingInterval: String(billingInterval || "monthly").trim().toLowerCase(),
+    durationDays: resolvedDuration,
     price: Number(price),
-    currency,
+    currency: String(currency || "NPR").trim().toUpperCase(),
     discountPercentage: Number(discountPercentage) || 0,
+    description: String(description || "").trim(),
     perks,
-    active,
-    isPopular,
+    features: Array.isArray(features) ? features : [],
+    active: Boolean(active),
+    isPopular: Boolean(isPopular),
+    isDefault: false,
+    sortOrder: Number(sortOrder) || 0,
   });
 
   await logAdminAction({
     adminId: req.user._id,
     action: "CREATE_SUBSCRIPTION_PLAN",
     targetType: "Plan",
-    details: { planId: plan.planId, price: plan.price },
+    details: { planId: plan.planId, tier: plan.tier, price: plan.price, currency: plan.currency },
     req,
   });
 
@@ -119,8 +211,22 @@ export const createPlan = async (req, res) => {
 // @access  Private/Admin
 export const updatePlan = async (req, res) => {
   const { id } = req.params;
+  const updates = { ...req.body };
 
-  const plan = await Plan.findByIdAndUpdate(id, req.body, { new: true });
+  if (updates.tier) {
+    const normalizedTier = String(updates.tier).trim().toLowerCase();
+    const tierDoc = await PlanTier.findOne({ slug: normalizedTier });
+    if (!tierDoc) {
+      return res.status(400).json({ message: `Plan tier "${normalizedTier}" does not exist in the Plan Tier master table.` });
+    }
+    updates.tier = normalizedTier;
+  }
+
+  if (updates.currency) {
+    updates.currency = String(updates.currency).trim().toUpperCase();
+  }
+
+  const plan = await Plan.findByIdAndUpdate(id, updates, { new: true });
   if (!plan) return res.status(404).json({ message: "Plan not found" });
 
   await logAdminAction({
@@ -140,14 +246,20 @@ export const updatePlan = async (req, res) => {
 export const deletePlan = async (req, res) => {
   const { id } = req.params;
 
-  const plan = await Plan.findByIdAndDelete(id);
-  if (!plan) return res.status(404).json({ message: "Plan not found" });
+  const existing = await Plan.findById(id);
+  if (!existing) return res.status(404).json({ message: "Plan not found" });
+
+  if (existing.isDefault || existing.planId === "free") {
+    return res.status(400).json({ message: "The default Free plan cannot be deleted." });
+  }
+
+  await Plan.findByIdAndDelete(id);
 
   await logAdminAction({
     adminId: req.user._id,
     action: "DELETE_SUBSCRIPTION_PLAN",
     targetType: "Plan",
-    details: { planId: plan.planId },
+    details: { planId: existing.planId },
     req,
   });
 
@@ -158,6 +270,10 @@ export const deletePlan = async (req, res) => {
 // @route   GET /api/plans/active
 // @access  Public
 export const getActivePlans = async (req, res) => {
-  const plans = await Plan.find({ active: true }).sort({ price: 1 }).lean();
-  res.status(200).json({ plans });
+  await ensureDefaultTiersAndPlans();
+  const [plans, tiers] = await Promise.all([
+    Plan.find({ active: true }).sort({ sortOrder: 1, price: 1 }).lean(),
+    PlanTier.find({ active: true }).sort({ sortOrder: 1, createdAt: 1 }).lean(),
+  ]);
+  res.status(200).json({ plans, tiers });
 };

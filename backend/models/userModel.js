@@ -70,6 +70,14 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    currentPlan: {
+      type: String,
+      default: "free",
+      trim: true,
+    },
+    premiumStartedAt: {
+      type: Date,
+    },
     premiumExpiresAt: {
       type: Date,
     },

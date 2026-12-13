@@ -1,8 +1,11 @@
 import crypto from "crypto";
 import User from "../models/userModel.js";
 import Transaction from "../models/transactionModel.js";
+import Plan from "../models/planModel.js";
+import { ensureDefaultTiersAndPlans } from "../config/plans.js";
 import {
   PREMIUM_PLAN_PRICE_NPR,
+  PREMIUM_DURATION_DAYS,
   KHALTI_SECRET_KEY,
   KHALTI_BASE_URL,
   BACKEND_PUBLIC_URL,
@@ -12,7 +15,7 @@ import { grantPremium } from "../utils/paymentHelpers.js";
 
 const APP_REDIRECT_URL = `${APP_DEEP_LINK_SCHEME}://payment-result`;
 
-// @desc    Start a Khalti payment for the Premium plan
+// @desc    Start a Khalti payment for the selected paid plan
 // @route   POST /api/payments/khalti/initiate
 // @access  Private
 export const initiateKhaltiPayment = async (req, res) => {
@@ -20,13 +23,26 @@ export const initiateKhaltiPayment = async (req, res) => {
     return res.status(500).json({ message: "Khalti is not configured on this server yet" });
   }
 
+  await ensureDefaultTiersAndPlans();
+  const requestedPlanId = req.body?.planId || "pro_monthly";
+  const plan = await Plan.findOne({ planId: requestedPlanId, active: true }).lean();
+
+  if (!plan || plan.price <= 0) {
+    return res.status(400).json({ message: "Selected subscription plan is not available for purchase." });
+  }
+
+  const amount = Number(plan.price) || PREMIUM_PLAN_PRICE_NPR;
+  const durationDays = Number(plan.durationDays) || PREMIUM_DURATION_DAYS;
+
   const user = await User.findById(req.user.id).select("username email");
   const transactionUuid = crypto.randomUUID();
   await Transaction.create({
     user: req.user.id,
     provider: "khalti",
-    plan: "premium_monthly",
-    amount: PREMIUM_PLAN_PRICE_NPR,
+    plan: plan.planId,
+    durationDays,
+    amount,
+    currency: plan.currency || "NPR",
     transactionUuid,
   });
 
@@ -39,9 +55,9 @@ export const initiateKhaltiPayment = async (req, res) => {
     body: JSON.stringify({
       return_url: `${BACKEND_PUBLIC_URL}/api/payments/khalti/callback`,
       website_url: BACKEND_PUBLIC_URL,
-      amount: PREMIUM_PLAN_PRICE_NPR * 100, // Khalti expects paisa
+      amount: amount * 100, // Khalti expects paisa
       purchase_order_id: transactionUuid,
-      purchase_order_name: "Soulmate Premium (Monthly)",
+      purchase_order_name: `${plan.name} (${durationDays} days)`,
       customer_info: { name: user?.username || "Soulmate user", email: user?.email },
     }),
   });
@@ -88,7 +104,7 @@ export const khaltiCallback = async (req, res) => {
     );
 
     if (transaction) {
-      await grantPremium(transaction.user);
+      await grantPremium(transaction.user, transaction.plan, transaction.durationDays);
     }
 
     res.redirect(`${APP_REDIRECT_URL}?status=success&provider=khalti`);

@@ -2,11 +2,9 @@ import Profile from "../models/profileModel.js";
 import { sendNotification } from "../utils/notify.js";
 import { logEvent } from "../services/recommendation/eventLogger.js";
 import {
-  isUserPremium,
+  getUserPlanEntitlements,
   resetIfNewDay,
-  FREE_DAILY_LIKES,
-  FREE_DAILY_SUPER_LIKES,
-  PREMIUM_DAILY_SUPER_LIKES,
+  UNLIMITED_THRESHOLD,
 } from "../utils/premium.js";
 
 // Shared by likeProfile/superLikeProfile: adds the mutual-match check,
@@ -61,11 +59,12 @@ export const likeProfile = async (req, res) => {
     return res.status(200).json({ message: "Already liked this profile" });
   }
 
-  const premium = await isUserPremium(currentUserId);
+  const entitlements = await getUserPlanEntitlements(currentUserId);
+  const dailyLikeLimit = entitlements.perks.likesPerDay;
   resetIfNewDay(currentProfile, "likesUsedToday", "likesDate");
-  if (!premium && currentProfile.likesUsedToday >= FREE_DAILY_LIKES) {
+  if (dailyLikeLimit < UNLIMITED_THRESHOLD && currentProfile.likesUsedToday >= dailyLikeLimit) {
     return res.status(403).json({
-      message: `You've used all ${FREE_DAILY_LIKES} free likes for today. Upgrade to Premium for unlimited likes.`,
+      message: `You've used all ${dailyLikeLimit} free likes for today. Upgrade to Pro for unlimited likes.`,
       limitReached: true,
     });
   }
@@ -102,15 +101,15 @@ export const superLikeProfile = async (req, res) => {
 
   if (!currentProfile) return res.status(404).json({ message: "Current profile not found" });
 
-  const premium = await isUserPremium(currentUserId);
-  const dailyLimit = premium ? PREMIUM_DAILY_SUPER_LIKES : FREE_DAILY_SUPER_LIKES;
+  const entitlements = await getUserPlanEntitlements(currentUserId);
+  const dailyLimit = entitlements.perks.superLikesPerDay;
   resetIfNewDay(currentProfile, "superLikesUsedToday", "superLikesDate");
 
   if (currentProfile.superLikesUsedToday >= dailyLimit) {
     return res.status(403).json({
-      message: premium
+      message: entitlements.isPremium
         ? "You've used all your Super Likes for today. More unlock tomorrow."
-        : "You're out of Super Likes for today. Upgrade to Premium for more.",
+        : "You're out of Super Likes for today. Upgrade to Pro for more.",
       limitReached: true,
     });
   }
@@ -177,10 +176,10 @@ export const passProfile = async (req, res) => {
 export const rewindLastSwipe = async (req, res) => {
   const currentUserId = req.user.id;
 
-  const premium = await isUserPremium(currentUserId);
-  if (!premium) {
+  const entitlements = await getUserPlanEntitlements(currentUserId);
+  if (!entitlements.isPremium && (entitlements.perks.rewindsPerMonth || 0) <= 0) {
     return res.status(403).json({
-      message: "Rewind is a Premium feature. Upgrade to undo your last swipe.",
+      message: "Rewind is a Pro feature. Upgrade to undo your last swipe.",
     });
   }
 

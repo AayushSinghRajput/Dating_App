@@ -19,6 +19,7 @@ router.get("/flags/client", getClientFeatureFlags);
 
 // Active Subscription Plans & Pricing for Paywall
 router.get("/plans/active", getActivePlans);
+router.get("/active", getActivePlans);
 
 // Promo / Coupon Code Validation (accessible to authenticated users)
 router.post("/coupons/validate", protect, validateCoupon);

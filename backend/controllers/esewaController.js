@@ -1,7 +1,10 @@
 import crypto from "crypto";
 import Transaction from "../models/transactionModel.js";
+import Plan from "../models/planModel.js";
+import { ensureDefaultTiersAndPlans } from "../config/plans.js";
 import {
   PREMIUM_PLAN_PRICE_NPR,
+  PREMIUM_DURATION_DAYS,
   ESEWA_MERCHANT_CODE,
   ESEWA_GATEWAY_URL,
   ESEWA_STATUS_CHECK_URL,
@@ -12,16 +15,28 @@ import { grantPremium, esewaSignature, escapeHtml } from "../utils/paymentHelper
 
 const APP_REDIRECT_URL = `${APP_DEEP_LINK_SCHEME}://payment-result`;
 
-// @desc    Start an eSewa payment for the Premium plan
+// @desc    Start an eSewa payment for the selected paid plan
 // @route   POST /api/payments/esewa/initiate
 // @access  Private
 export const initiateEsewaPayment = async (req, res) => {
+  await ensureDefaultTiersAndPlans();
+  const requestedPlanId = req.body?.planId || "pro_monthly";
+  const plan = await Plan.findOne({ planId: requestedPlanId, active: true }).lean();
+
+  if (!plan || plan.price <= 0) {
+    return res.status(400).json({ message: "Selected subscription plan is not available for purchase." });
+  }
+
+  const amount = Number(plan.price) || PREMIUM_PLAN_PRICE_NPR;
+  const durationDays = Number(plan.durationDays) || PREMIUM_DURATION_DAYS;
   const transactionUuid = crypto.randomUUID();
   await Transaction.create({
     user: req.user.id,
     provider: "esewa",
-    plan: "premium_monthly",
-    amount: PREMIUM_PLAN_PRICE_NPR,
+    plan: plan.planId,
+    durationDays,
+    amount,
+    currency: plan.currency || "NPR",
     transactionUuid,
   });
 
@@ -106,7 +121,7 @@ export const esewaCallback = async (req, res) => {
     );
 
     if (transaction) {
-      await grantPremium(transaction.user);
+      await grantPremium(transaction.user, transaction.plan, transaction.durationDays);
     }
 
     res.redirect(`${APP_REDIRECT_URL}?status=success&provider=esewa`);

@@ -405,7 +405,20 @@ export const adminApi = {
   deleteFeatureFlag: (id: string) =>
     fetchWithAuth(`/api/admin/flags/${id}`, { method: "DELETE" }),
 
-  // Phase 5 — Subscription Plans & Pricing (Feature 26)
+  // Phase 5 — Subscription Plans & Tier Master Table (Feature 26)
+  getPlanTiers: () => fetchWithAuth("/api/admin/plan-tiers"),
+  createPlanTier: (data: any) =>
+    fetchWithAuth("/api/admin/plan-tiers", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updatePlanTier: (id: string, data: any) =>
+    fetchWithAuth(`/api/admin/plan-tiers/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  deletePlanTier: (id: string) =>
+    fetchWithAuth(`/api/admin/plan-tiers/${id}`, { method: "DELETE" }),
   getPlans: () => fetchWithAuth("/api/admin/plans"),
   createPlan: (data: any) =>
     fetchWithAuth("/api/admin/plans", {
