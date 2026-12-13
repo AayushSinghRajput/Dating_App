@@ -79,7 +79,7 @@ export const DEFAULT_PLANS = [
       adFree: true,
     },
     features: [
-      { title: "Unlimited Right Swipes", description: "Like as many profiles as you want with zero daily limits", includedInFree: false },
+      { title: "Unlimited Likes", description: "Like as many profiles as you want with zero daily limits", includedInFree: false },
       { title: "5 Super Likes Daily", description: "5x more chances to stand out on their feed", includedInFree: false },
       { title: "See Who Liked You", description: "View everyone who already swiped right on you", includedInFree: false },
       { title: "1 Daily Profile Boost", description: "Be a top profile in your area for 30 minutes", includedInFree: false },
@@ -123,5 +123,11 @@ export async function ensureDefaultTiersAndPlans() {
       await Plan.deleteMany({ planId: { $in: LEGACY_DEFAULT_PLAN_IDS } });
     }
     await Plan.insertMany(DEFAULT_PLANS);
+  } else {
+    await Plan.updateMany(
+      { "features.title": "Unlimited Right Swipes" },
+      { $set: { "features.$[elem].title": "Unlimited Likes" } },
+      { arrayFilters: [{ "elem.title": "Unlimited Right Swipes" }] }
+    );
   }
 }

@@ -59,7 +59,7 @@ function buildPlanBenefits(plan: SubscriptionPlan): BenefitRowItem[] {
   const rows: BenefitRowItem[] = [
     {
       id: "likes",
-      title: perks.likesPerDay >= 9999 ? "Unlimited Right Swipes" : `${perks.likesPerDay ?? 20} Daily Likes`,
+      title: perks.likesPerDay >= 9999 ? "Unlimited Likes" : `${perks.likesPerDay ?? 20} Daily Likes`,
       desc:
         perks.likesPerDay >= 9999
           ? "Like as many profiles as you want with zero daily limits"
