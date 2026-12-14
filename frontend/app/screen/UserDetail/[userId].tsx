@@ -20,6 +20,7 @@ import { blockUserApi, recordProfileView, DiscoveryProfile } from "@/services/pr
 import { reportUserApi } from "@/services/reportService";
 import { likeProfile } from "@/services/matchService";
 import { useTheme } from "@/contexts/ThemeContext";
+import { getImageSource } from "@/src/utils/imageSource";
 import { showReportReasonPicker } from "@/src/utils/reportFlow";
 import { showActionSheet } from "@/src/components/GlobalActionSheet";
 import { spacing } from "@/src/theme/spacing";
@@ -46,7 +47,7 @@ export default function UserDetail() {
   const photos =
     user?.photos && user.photos.length > 0
       ? user.photos
-      : [user?.profileImage || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=500&fit=crop"];
+      : [user?.profileImage || ""];
 
   const handlePhotoScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const index = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
@@ -177,8 +178,8 @@ export default function UserDetail() {
         >
           {photos.map((uri, index) => (
             <Image
-              key={uri + index}
-              source={{ uri }}
+              key={(uri || "fallback") + index}
+              source={getImageSource(uri)}
               style={[styles.photo, { width: SCREEN_WIDTH }]}
               contentFit="cover"
               placeholder={{ blurhash: BLURHASH }}

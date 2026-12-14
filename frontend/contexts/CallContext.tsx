@@ -154,7 +154,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const createPeerConnection = useCallback((toUserId: string, iceServers: any = DEFAULT_ICE_SERVERS) => {
-    console.log("[CallContext] Creating RTCPeerConnection with", iceServers?.length || 0, "ICE servers");
     const pc = new RTCPeerConnection({
       iceServers: Array.isArray(iceServers) && iceServers.length > 0 ? iceServers : DEFAULT_ICE_SERVERS,
     });
@@ -170,7 +169,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     };
 
     pc.ontrack = (event: any) => {
-      console.log("[CallContext] ontrack received:", event.track?.kind, "streams:", event.streams?.length);
       if (event.streams && event.streams[0]) {
         setRemoteStream(event.streams[0]);
       } else if (event.track) {
@@ -180,7 +178,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     };
 
     pc.oniceconnectionstatechange = () => {
-      console.log("[CallContext] ICE connection state:", pc.iceConnectionState);
       if (pc.iceConnectionState === "failed") {
         console.warn("[CallContext] ICE failed, attempting restart...");
         try {
@@ -194,10 +191,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
     };
 
     pc.onconnectionstatechange = () => {
-      console.log("[CallContext] Peer connection state:", pc.connectionState);
-      if (pc.connectionState === "connected") {
-        console.log("[CallContext] WebRTC P2P media connected successfully!");
-      }
+      // Connection state tracked by peerConnectionRef
     };
 
     peerConnectionRef.current = pc;
@@ -206,7 +200,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
   const flushPendingCandidates = useCallback(async (pc: RTCPeerConnection) => {
     if (pendingCandidatesRef.current.length === 0) return;
-    console.log("[CallContext] Flushing", pendingCandidatesRef.current.length, "pending ICE candidates");
     const queued = [...pendingCandidatesRef.current];
     pendingCandidatesRef.current = [];
     for (const candidate of queued) {
@@ -235,7 +228,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       if (callId) {
         const callTimestamp = parseInt(String(callId).split("-")[0], 10);
         if (!isNaN(callTimestamp) && Date.now() - callTimestamp > 45000) {
-          console.log("[CallContext] handleIncomingCall ignored expired call (>45s old):", callId);
           return;
         }
       }
@@ -248,7 +240,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       ) {
         // If ringing without an offer (e.g. from push notification), save the late offer from socket!
         if (offer && !pendingOfferRef.current) {
-          console.log("[CallContext] Late SDP offer attached to active ringing call:", callId);
           pendingOfferRef.current = offer;
         }
         return;
@@ -300,17 +291,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       dismissPushNotifications();
       setTimeout(dismissPushNotifications, 600);
       setTimeout(dismissPushNotifications, 1500);
-
-      if (__DEV__) {
-        console.log(
-          "[CallContext] Incoming call received! AppState:",
-          AppState.currentState,
-          "caller:",
-          fromName,
-          "callId:",
-          callId
-        );
-      }
     },
     []
   );
@@ -329,12 +309,10 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
       const callTimestamp = parseInt(String(callId).split("-")[0], 10);
       if (!isNaN(callTimestamp) && Date.now() - callTimestamp > 45000) {
-        console.log("[CallContext] processNotification ignored expired call (>45s old):", callId);
         return;
       }
 
       if (processedCallIdsRef.current.has(callId)) {
-        console.log("[CallContext] processNotification ignored already processed callId:", callId);
         return;
       }
       processedCallIdsRef.current.add(callId);
@@ -342,9 +320,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       const actionId = response?.actionIdentifier;
       if (actionId === "decline") {
         const toUserId = data.fromUserId || "";
-        if (__DEV__) {
-          console.log("[CallContext] Notification decline pressed:", { toUserId, callId });
-        }
         socket.emit("rejectCall", { toUserId, callId });
         if (callId) {
           rejectCallApi(callId, toUserId).catch(() => {});
@@ -395,7 +370,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       try {
         const eventEmitter = new NativeEventEmitter(CallRingingModule);
         declineSub = eventEmitter.addListener("onCallDeclinedFromNotification", () => {
-          console.log("[CallContext] Decline clicked from ongoing notification");
           const toUserId = remoteUserRef.current?.userId || "";
           const activeCallId = callIdRef.current;
           if (toUserId || activeCallId) {
@@ -417,9 +391,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       notificationReceivedSub = Notifications.addNotificationReceivedListener((notification: any) => {
         const data = notification?.request?.content?.data;
         if (data?.type === "incoming_call") {
-          if (__DEV__) {
-            console.log("[CallContext] Incoming call push notification received:", data);
-          }
           const notifId = notification?.request?.identifier;
           if (notifId && Notifications?.dismissNotificationAsync) {
             Notifications.dismissNotificationAsync(notifId).catch(() => {});
@@ -457,9 +428,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         if (params.get("type") === "call_rejected" || params.get("type") === "call_ended") {
           const rejectedCallId = params.get("callId") || callIdRef.current || "";
           const toUserId = params.get("fromUserId") || remoteUserRef.current?.userId || "";
-          if (__DEV__) {
-            console.log("[CallContext] Deep link received call rejection:", { rejectedCallId, toUserId });
-          }
           if (toUserId || rejectedCallId) {
             socket.emit("rejectCall", { toUserId, callId: rejectedCallId });
             rejectCallApi(rejectedCallId, toUserId).catch(() => {});
@@ -484,12 +452,10 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           // Discard stale deep links (older than 45 seconds, e.g. from app reloads)
           const callTimestamp = parseInt(String(incomingCallId).split("-")[0], 10);
           if (!isNaN(callTimestamp) && Date.now() - callTimestamp > 45000) {
-            console.log("[CallContext] Deep link ignored expired call (>45s old):", incomingCallId);
             return;
           }
 
           if (processedCallIdsRef.current.has(incomingCallId) && callStatusRef.current !== "idle") {
-            console.log("[CallContext] Deep link already processed, skipping replay:", incomingCallId);
             return;
           }
           processedCallIdsRef.current.add(incomingCallId);
@@ -681,7 +647,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
     // Resilient offer recovery: if offer wasn't received yet via socket or push
     if (!offer && activeCallId) {
-      console.log("[CallContext] acceptCall: pendingOffer missing, retrieving from server for callId:", activeCallId);
       // 1. Try socket checkCallStatus with timeout
       offer = await new Promise((resolve) => {
         let done = false;
@@ -708,7 +673,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
 
       if (offer) {
         pendingOfferRef.current = offer;
-        console.log("[CallContext] Offer successfully retrieved from server!");
       }
     }
 
@@ -804,7 +768,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const rejectCall = useCallback(() => {
     const toUserId = remoteUserRef.current?.userId || "";
     const callId = callIdRef.current;
-    console.log("[CallContext] rejectCall triggered:", { toUserId, callId });
     cleanup();
     if (callId || toUserId) {
       socket.emit("rejectCall", { toUserId, callId });
@@ -817,7 +780,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const endCall = useCallback(() => {
     const toUserId = remoteUserRef.current?.userId || "";
     const callId = callIdRef.current;
-    console.log("[CallContext] endCall triggered:", { toUserId, callId });
     cleanup();
     if (toUserId || callId) {
       socket.emit("endCall", { toUserId, callId });

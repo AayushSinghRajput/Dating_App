@@ -471,8 +471,8 @@ export async function downloadSoulmatePolicyPdf(): Promise<{
           });
           return { success: true, uri: destinationUri, savedToStorage: true };
         }
-      } catch (safErr) {
-        console.log("[Soulmate] SAF download error:", safErr);
+      } catch {
+        // Fallback to sharing/previewing the cached PDF URI if SAF fails
       }
     }
 

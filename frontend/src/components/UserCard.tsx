@@ -14,10 +14,10 @@ import { spacing } from "@/src/theme/spacing";
 import { radius } from "@/src/theme/radius";
 import { typography } from "@/src/theme/typography";
 import Badge from "@/src/components/ui/Badge";
+import { getImageSource } from "@/src/utils/imageSource";
 
 const { width } = Dimensions.get("window");
 const BLURHASH = "L5H2EC=PM+yV0g-mq.wG9c010J}I";
-const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400";
 
 interface UserCardProps {
   user: DiscoveryProfile;
@@ -34,7 +34,7 @@ export default function UserCard({ user, index = 0 }: UserCardProps) {
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [replying, setReplying] = useState(false);
 
-  const photos = user.photos && user.photos.length > 0 ? user.photos : [user.profileImage || FALLBACK_IMAGE];
+  const photos = user.photos && user.photos.length > 0 ? user.photos : [user.profileImage || ""];
 
   // Animations
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
@@ -255,7 +255,7 @@ export default function UserCard({ user, index = 0 }: UserCardProps) {
         {/* PHOTO SECTION — full bleed */}
         <View style={styles.imageWrapper}>
           <Image
-            source={{ uri: photos[activePhotoIndex] }}
+            source={getImageSource(photos[activePhotoIndex])}
             style={styles.avatar}
             contentFit="cover"
             placeholder={{ blurhash: BLURHASH }}

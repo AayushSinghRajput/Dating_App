@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Toast from "react-native-toast-message";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
+import { getImageSource } from "@/src/utils/imageSource";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   getLikedByMe,
@@ -311,7 +312,7 @@ export default function LikesScreen() {
                 onPress={() => handleOpenProfile(item)}
               >
                 <Image
-                  source={{ uri: item.profileImage || "https://placehold.co/400x500" }}
+                  source={getImageSource(item.profileImage)}
                   style={styles.cardImage}
                   contentFit="cover"
                   transition={200}
@@ -419,7 +420,7 @@ export default function LikesScreen() {
               >
                 <View style={styles.matchImageContainer}>
                   <Image
-                    source={{ uri: item.profileImage || "https://placehold.co/600x800" }}
+                    source={getImageSource(item.profileImage)}
                     style={styles.matchCardImage}
                     contentFit="cover"
                     transition={200}

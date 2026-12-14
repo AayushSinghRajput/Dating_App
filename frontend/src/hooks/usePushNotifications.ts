@@ -130,7 +130,6 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
     await setupNotificationChannelsAndCategoriesAsync();
 
     if (!Device.isDevice) {
-      console.log("[Push Notifications] Emulator detected. Channels & categories configured; skipping token push registration.");
       return null;
     }
 
@@ -144,7 +143,6 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
     }
 
     if (finalStatus !== "granted") {
-      console.log("[Push Notifications] Notification permission not granted.");
       return null;
     }
 

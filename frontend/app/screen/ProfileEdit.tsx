@@ -29,10 +29,10 @@ import { showActionSheet } from "@/src/components/GlobalActionSheet";
 import { PROMPT_QUESTIONS, MAX_PROMPTS, ProfilePrompt } from "@/src/constants/prompts";
 import { calculateProfileStrength } from "@/src/utils/profileHelpers";
 import { radius } from "@/src/theme/radius";
+import { getImageSource } from "@/src/utils/imageSource";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const MAX_PHOTOS = 6;
-const FALLBACK_HERO_IMAGE = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800";
 
 interface DropdownOption {
   value: string;
@@ -192,8 +192,8 @@ export default function ProfileEdit() {
   const totalPhotoCount = photos.length + newPhotos.length;
   const allCurrentPhotos = [...photos, ...newPhotos];
 
-  // Guaranteed photos list for preview (at least one valid hero)
-  const displayPhotos = allCurrentPhotos.length > 0 ? allCurrentPhotos : [FALLBACK_HERO_IMAGE];
+  // Guaranteed photos list for preview (at least one slot so getImageSource renders fallback)
+  const displayPhotos = allCurrentPhotos.length > 0 ? allCurrentPhotos : [""];
   const safePhotoIndex =
     previewPhotoIndex >= 0 && previewPhotoIndex < displayPhotos.length ? previewPhotoIndex : 0;
 
@@ -1480,7 +1480,7 @@ export default function ProfileEdit() {
           <View style={[styles.previewPhotoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.previewImageWrapper}>
               <Image
-                source={{ uri: displayPhotos[safePhotoIndex] }}
+                source={getImageSource(displayPhotos[safePhotoIndex])}
                 style={styles.previewImage}
                 contentFit="cover"
                 transition={200}

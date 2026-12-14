@@ -63,7 +63,7 @@ export default function ReferralProgram() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     try {
       await Share.share({
-        message: `Join me on Soulmate! Use my referral code ${referralCode} when signing up to unlock 3 days of FREE Premium perks together! 💕 Download here: https://soulmate.dating/join?code=${referralCode}`,
+        message: `Join me on Soulmate! Use my referral code ${referralCode} when signing up to unlock 3 days of FREE Premium perks together! 💕 Download on Google Play: https://play.google.com/store/apps/details?id=com.aayushsinghrajput.soulmate`,
       });
     } catch (error: any) {
       Toast.show({

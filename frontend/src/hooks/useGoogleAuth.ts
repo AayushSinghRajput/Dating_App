@@ -32,12 +32,6 @@ export function useGoogleAuth(acceptedTerms?: boolean) {
     }
   );
 
-  useEffect(() => {
-    if (request && __DEV__) {
-      console.log("[GoogleAuth] Initialized redirectUri:", request.redirectUri);
-    }
-  }, [request]);
-
   const [result, setResult] = useState<{
     data?: AuthResponse;
     error?: Error & { requiresSignup?: boolean };

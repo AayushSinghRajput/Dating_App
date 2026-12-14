@@ -16,6 +16,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import Toast from "react-native-toast-message";
 import { useTheme } from "@/contexts/ThemeContext";
+import { getImageSource } from "@/src/utils/imageSource";
 import {
   BlockedUser,
   getBlockedUsersApi,
@@ -269,11 +270,7 @@ export default function BlockedUsers() {
                 >
                   <View style={styles.avatarWrap}>
                     <Image
-                      source={{
-                        uri:
-                          user.profileImage ||
-                          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop",
-                      }}
+                      source={getImageSource(user.profileImage)}
                       style={[styles.avatar, { backgroundColor: colors.surfaceAlt }]}
                       cachePolicy="disk"
                     />

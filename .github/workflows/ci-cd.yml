@@ -54,6 +54,8 @@ jobs:
       - run: npm ci
       - name: Syntax check backend JS files
         run: find . -name '*.js' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+      - name: Run backend tests
+        run: npm test
 
   admin-ci:
     needs: changes

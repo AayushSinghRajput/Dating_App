@@ -7,11 +7,12 @@ import { invalidateAuthUserCache } from "../middleware/authMiddleware.js";
 // @route   POST /api/auth/forgot-password
 export const forgotPassword = async (req, res) => {
   const { email } = req.body;
-  if (!email) {
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (!normalizedEmail) {
     return res.status(400).json({ message: "Email is required" });
   }
 
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email: normalizedEmail });
 
   // Always respond the same way whether or not the email is registered,
   // so this endpoint can't be used to check which emails have accounts.
@@ -40,8 +41,9 @@ export const forgotPassword = async (req, res) => {
 // @route   POST /api/auth/reset-password
 export const resetPassword = async (req, res) => {
   const { email, code, newPassword } = req.body;
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
 
-  if (!email || !code || !newPassword) {
+  if (!normalizedEmail || !code || !newPassword) {
     return res.status(400).json({ message: "Email, code, and new password are required" });
   }
   if (newPassword.length < 6) {
@@ -50,7 +52,7 @@ export const resetPassword = async (req, res) => {
 
   const hashedCode = crypto.createHash("sha256").update(String(code)).digest("hex");
 
-  const user = await User.findOne({ email }).select(
+  const user = await User.findOne({ email: normalizedEmail }).select(
     "+resetPasswordToken +resetPasswordExpires +resetPasswordAttempts"
   );
 

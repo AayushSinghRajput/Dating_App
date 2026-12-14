@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/contexts/ThemeContext";
+import { getImageSource } from "@/src/utils/imageSource";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { AppNotification } from "@/services/notificationService";
@@ -143,11 +144,7 @@ export default function NotificationScreen() {
         {/* Avatar with status badge overlay */}
         <View style={styles.avatarContainer}>
           <Image
-            source={{
-              uri:
-                item.fromUser?.profileImage ||
-                "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop",
-            }}
+            source={getImageSource(item.fromUser?.profileImage)}
             style={[styles.avatar, { backgroundColor: colors.surfaceAlt }]}
             cachePolicy="disk"
           />

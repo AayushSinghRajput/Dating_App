@@ -9,6 +9,7 @@ import { createOrGetChat } from "@/services/chatService";
 import { spacing } from "@/src/theme/spacing";
 import { radius } from "@/src/theme/radius";
 import { typography } from "@/src/theme/typography";
+import { getImageSource } from "@/src/utils/imageSource";
 
 interface MatchParams {
   userName: string;
@@ -90,7 +91,7 @@ export default function GlobalMatchCelebration() {
 
           <View style={styles.avatarWrapper}>
             <Image
-              source={{ uri: params.userAvatar || "https://placehold.co/200x200" }}
+              source={getImageSource(params.userAvatar)}
               style={styles.avatar}
               contentFit="cover"
               placeholder={{ blurhash: BLURHASH }}

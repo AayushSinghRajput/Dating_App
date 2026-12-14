@@ -19,6 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Toast from "react-native-toast-message";
 import { useTheme } from "@/contexts/ThemeContext";
+import { getImageSource } from "@/src/utils/imageSource";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useChatNotifications } from "@/contexts/ChatNotificationContext";
 import { getAllChats, createOrGetChat } from "@/services/chatService";
@@ -401,9 +402,7 @@ export default function Chats() {
                               >
                                 <View style={[styles.matchAvatarInner, { backgroundColor: colors.surface }]}>
                                   <Image
-                                    source={{
-                                      uri: item.profileImage || "https://placehold.co/150x150",
-                                    }}
+                                    source={getImageSource(item.profileImage)}
                                     style={styles.matchAvatarImage}
                                     contentFit="cover"
                                     transition={200}
@@ -562,7 +561,7 @@ export default function Chats() {
                 {/* Avatar with Online Badge */}
                 <View style={styles.avatarWrapper}>
                   <Image
-                    source={{ uri: item.avatar || "https://placehold.co/150x150" }}
+                    source={getImageSource(item.avatar)}
                     style={styles.chatAvatar}
                     contentFit="cover"
                     transition={200}

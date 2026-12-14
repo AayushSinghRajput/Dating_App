@@ -6,6 +6,7 @@ import { RTCView } from "react-native-webrtc";
 import { useCall } from "@/contexts/CallContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { formatDuration } from "@/src/utils/dateFormatters";
+import { getImageSource } from "@/src/utils/imageSource";
 
 export default function InCallScreen() {
   const { colors } = useTheme();
@@ -54,7 +55,7 @@ export default function InCallScreen() {
         ) : (
           <View style={styles.avatarBackdrop}>
             <Image
-              source={{ uri: remoteUser?.avatar || "https://placehold.co/200x200" }}
+              source={getImageSource(remoteUser?.avatar)}
               style={styles.avatar}
               cachePolicy="disk"
             />

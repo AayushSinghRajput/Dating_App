@@ -20,6 +20,7 @@ import { getProfile } from "@/services/profileService";
 import { getMatches, rewindLastSwipe, MatchProfile } from "@/services/matchService";
 import { createOrGetChat } from "@/services/chatService";
 import { radius } from "@/src/theme/radius";
+import { getImageSource } from "@/src/utils/imageSource";
 
 interface EmptyDiscoveryStateProps {
   onRefresh: () => void;
@@ -318,7 +319,7 @@ export default function EmptyDiscoveryState({
               >
                 <View style={styles.matchAvatarWrapper}>
                   <Image
-                    source={{ uri: item.profileImage || "https://placehold.co/150x150" }}
+                    source={getImageSource(item.profileImage)}
                     style={styles.matchAvatar}
                     contentFit="cover"
                   />

@@ -88,7 +88,8 @@ export const verifyEmail = async (req, res) => {
 // @access  Private
 export const changeEmail = async (req, res) => {
   const { newEmail, password } = req.body;
-  if (!newEmail || !password) {
+  const normalizedEmail = typeof newEmail === "string" ? newEmail.trim().toLowerCase() : "";
+  if (!normalizedEmail || !password) {
     return res.status(400).json({ message: "New email and password are required" });
   }
 
@@ -97,12 +98,12 @@ export const changeEmail = async (req, res) => {
     return res.status(401).json({ message: "Incorrect password" });
   }
 
-  const existing = await User.findOne({ email: newEmail });
+  const existing = await User.findOne({ email: normalizedEmail });
   if (existing) {
     return res.status(400).json({ message: "That email is already in use" });
   }
 
-  user.email = newEmail;
+  user.email = normalizedEmail;
   user.emailVerified = false;
   await user.save();
 
