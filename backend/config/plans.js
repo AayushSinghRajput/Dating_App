@@ -99,35 +99,45 @@ const LEGACY_DEFAULT_PLAN_IDS = [
   "soulmate_platinum_annual",
 ];
 
-export async function ensureDefaultTiersAndPlans() {
-  const tierCount = await PlanTier.countDocuments();
-  if (tierCount === 0) {
-    await PlanTier.insertMany(DEFAULT_TIERS);
-  } else {
-    for (const defaultTier of DEFAULT_TIERS) {
-      await PlanTier.updateOne(
-        { slug: defaultTier.slug },
-        { $setOnInsert: defaultTier },
-        { upsert: true }
-      );
-    }
-  }
+let seededPromise = null;
 
-  const existingPlans = await Plan.find({}).select("planId").lean();
-  const hasOnlyLegacyDefaults =
-    existingPlans.length > 0 &&
-    existingPlans.every((p) => LEGACY_DEFAULT_PLAN_IDS.includes(p.planId));
+export function ensureDefaultTiersAndPlans() {
+  if (!seededPromise) {
+    seededPromise = (async () => {
+      const tierCount = await PlanTier.countDocuments();
+      if (tierCount === 0) {
+        await PlanTier.insertMany(DEFAULT_TIERS);
+      } else {
+        for (const defaultTier of DEFAULT_TIERS) {
+          await PlanTier.updateOne(
+            { slug: defaultTier.slug },
+            { $setOnInsert: defaultTier },
+            { upsert: true }
+          );
+        }
+      }
 
-  if (existingPlans.length === 0 || hasOnlyLegacyDefaults) {
-    if (hasOnlyLegacyDefaults) {
-      await Plan.deleteMany({ planId: { $in: LEGACY_DEFAULT_PLAN_IDS } });
-    }
-    await Plan.insertMany(DEFAULT_PLANS);
-  } else {
-    await Plan.updateMany(
-      { "features.title": "Unlimited Right Swipes" },
-      { $set: { "features.$[elem].title": "Unlimited Likes" } },
-      { arrayFilters: [{ "elem.title": "Unlimited Right Swipes" }] }
-    );
+      const existingPlans = await Plan.find({}).select("planId").lean();
+      const hasOnlyLegacyDefaults =
+        existingPlans.length > 0 &&
+        existingPlans.every((p) => LEGACY_DEFAULT_PLAN_IDS.includes(p.planId));
+
+      if (existingPlans.length === 0 || hasOnlyLegacyDefaults) {
+        if (hasOnlyLegacyDefaults) {
+          await Plan.deleteMany({ planId: { $in: LEGACY_DEFAULT_PLAN_IDS } });
+        }
+        await Plan.insertMany(DEFAULT_PLANS);
+      } else {
+        await Plan.updateMany(
+          { "features.title": "Unlimited Right Swipes" },
+          { $set: { "features.$[elem].title": "Unlimited Likes" } },
+          { arrayFilters: [{ "elem.title": "Unlimited Right Swipes" }] }
+        );
+      }
+    })().catch((err) => {
+      seededPromise = null;
+      throw err;
+    });
   }
+  return seededPromise;
 }

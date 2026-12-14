@@ -20,13 +20,15 @@ const publicDir = path.join(__dirname, "../public");
 
 const router = express.Router();
 
+const LEGAL_CACHE_OPTIONS = { maxAge: "1d" };
+
 // Public web pages
 router.get("/privacy", (req, res) => {
-  res.sendFile(path.join(publicDir, "privacy.html"));
+  res.sendFile(path.join(publicDir, "privacy.html"), LEGAL_CACHE_OPTIONS);
 });
 
 router.get("/terms", (req, res) => {
-  res.sendFile(path.join(publicDir, "terms.html"));
+  res.sendFile(path.join(publicDir, "terms.html"), LEGAL_CACHE_OPTIONS);
 });
 
 router.get("/eula", (req, res) => {
@@ -34,11 +36,11 @@ router.get("/eula", (req, res) => {
 });
 
 router.get("/community-guidelines", (req, res) => {
-  res.sendFile(path.join(publicDir, "community-guidelines.html"));
+  res.sendFile(path.join(publicDir, "community-guidelines.html"), LEGAL_CACHE_OPTIONS);
 });
 
 router.get("/delete-account", (req, res) => {
-  res.sendFile(path.join(publicDir, "delete-account.html"));
+  res.sendFile(path.join(publicDir, "delete-account.html"), LEGAL_CACHE_OPTIONS);
 });
 
 // Google Play / App Store public data deletion request handler

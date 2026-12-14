@@ -6,6 +6,14 @@ import Message from "../models/messageModel.js";
 import RecommendationImpression from "../models/recommendationImpressionModel.js";
 import RecommendationEvent from "../models/recommendationEventModel.js";
 import { getVariantForUser, RANKING_WEIGHT_VARIANTS } from "../services/recommendation/rankingWeights.js";
+import { getOrFetch } from "../utils/cache.js";
+
+const ANALYTICS_TTL_MS = 3 * 60 * 1000;
+
+async function sendCachedAnalytics(key, res, computeFn) {
+  const payload = await getOrFetch(key, computeFn, { ttlMs: ANALYTICS_TTL_MS });
+  res.status(200).json(payload);
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -36,7 +44,8 @@ function computeFunnel(impressionCount, eventCounts) {
 // @route   GET /api/admin/analytics
 // @access  Private/Admin
 export const getAnalyticsSummary = async (req, res) => {
-  const now = new Date();
+  await sendCachedAnalytics("admin:analytics:summary", res, async () => {
+    const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const sevenDaysAgo = new Date(now.getTime() - 7 * DAY_MS);
   const thirtyDaysAgo = new Date(now.getTime() - 30 * DAY_MS);
@@ -186,7 +195,7 @@ export const getAnalyticsSummary = async (req, res) => {
     ])
   );
 
-  res.status(200).json({
+  return {
     totalUsers,
     dau,
     wau,
@@ -200,6 +209,7 @@ export const getAnalyticsSummary = async (req, res) => {
     topExposedUsers,
     recommendationFunnel,
     funnelByVariant,
+  };
   });
 };
 
@@ -211,7 +221,8 @@ export const getAnalyticsSummary = async (req, res) => {
 // @route   GET /api/admin/analytics/revenue
 // @access  Private/Admin
 export const getRevenueAnalytics = async (req, res) => {
-  const now = new Date();
+  await sendCachedAnalytics("admin:analytics:revenue", res, async () => {
+    const now = new Date();
   const ninetyDaysAgo = new Date(now.getTime() - 90 * DAY_MS);
   const oneYearAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
 
@@ -274,7 +285,7 @@ export const getRevenueAnalytics = async (req, res) => {
   const arppu = payingUsersCount.length > 0 ? Math.round(totalRevenue / payingUsersCount.length) : 0;
   const arpu = totalUsers > 0 ? Math.round(totalRevenue / totalUsers) : 0;
 
-  res.status(200).json({
+  return {
     totalRevenue,
     mrr,
     arr,
@@ -285,6 +296,7 @@ export const getRevenueAnalytics = async (req, res) => {
     dailyRevenue: dailyRevenueRaw.map((d) => ({ date: d._id, revenue: d.revenue, count: d.transactions })),
     monthlyRevenue: monthlyRevenueRaw.map((m) => ({ month: m._id, revenue: m.revenue, count: m.transactions })),
     providerBreakdown: providerBreakdownRaw.map((p) => ({ provider: p._id || "other", revenue: p.revenue, count: p.count })),
+  };
   });
 };
 
@@ -292,7 +304,8 @@ export const getRevenueAnalytics = async (req, res) => {
 // @route   GET /api/admin/analytics/cohorts
 // @access  Private/Admin
 export const getCohortAnalytics = async (req, res) => {
-  const now = Date.now();
+  await sendCachedAnalytics("admin:analytics:cohorts", res, async () => {
+    const now = Date.now();
   const cohorts = [];
 
   // Generate 8 weekly cohorts
@@ -332,14 +345,16 @@ export const getCohortAnalytics = async (req, res) => {
     });
   }
 
-  res.status(200).json({ cohorts });
+  return { cohorts };
+  });
 };
 
 // @desc    13. Lifecycle Conversion Funnel: Signup -> Profile -> Swiping -> Match -> Chat -> Subscriber
 // @route   GET /api/admin/analytics/funnel
 // @access  Private/Admin
 export const getFunnelAnalytics = async (req, res) => {
-  const [
+  await sendCachedAnalytics("admin:analytics:funnel", res, async () => {
+    const [
     totalSignups,
     completedProfiles,
     activeSwipers,
@@ -383,9 +398,10 @@ export const getFunnelAnalytics = async (req, res) => {
     };
   });
 
-  res.status(200).json({
+  return {
     funnel: enrichedSteps,
     overallConversion: totalSignups > 0 ? Number(((paidSubscribers / totalSignups) * 100).toFixed(2)) : 0,
+  };
   });
 };
 
@@ -393,7 +409,8 @@ export const getFunnelAnalytics = async (req, res) => {
 // @route   GET /api/admin/analytics/geo
 // @access  Private/Admin
 export const getGeoAnalytics = async (req, res) => {
-  const [locationAggRaw, coordinatesProfiles, totalProfiles] = await Promise.all([
+  await sendCachedAnalytics("admin:analytics:geo", res, async () => {
+    const [locationAggRaw, coordinatesProfiles, totalProfiles] = await Promise.all([
     Profile.aggregate([
       { $match: { location: { $exists: true, $ne: "" } } },
       {
@@ -435,11 +452,12 @@ export const getGeoAnalytics = async (req, res) => {
       gender: p.gender || "other",
     }));
 
-  res.status(200).json({
+  return {
     topLocations,
     geoPoints,
     totalWithLocation: locationAggRaw.reduce((sum, l) => sum + l.count, 0),
     totalProfiles,
+  };
   });
 };
 
@@ -447,7 +465,8 @@ export const getGeoAnalytics = async (req, res) => {
 // @route   GET /api/admin/analytics/match-quality
 // @access  Private/Admin
 export const getMatchQualityMetrics = async (req, res) => {
-  const [profiles, totalChats, messagesCount, messageStatsRaw] = await Promise.all([
+  await sendCachedAnalytics("admin:analytics:match-quality", res, async () => {
+    const [profiles, totalChats, messagesCount, messageStatsRaw] = await Promise.all([
     Profile.find({}).select("likes superLikes matches").lean(),
     Chat.countDocuments({}),
     Message.countDocuments({ deleted: false }),
@@ -474,7 +493,7 @@ export const getMatchQualityMetrics = async (req, res) => {
 
   const avgMessagesPerChat = totalChats > 0 ? Number((messagesCount / totalChats).toFixed(1)) : 0;
 
-  res.status(200).json({
+  return {
     totalLikesSent,
     totalMatchesFormed,
     mutualMatchRate,
@@ -485,6 +504,7 @@ export const getMatchQualityMetrics = async (req, res) => {
     avgMessagesPerChat,
     deepConversationsCount,
     deepConversationRate,
+  };
   });
 };
 
@@ -492,7 +512,8 @@ export const getMatchQualityMetrics = async (req, res) => {
 // @route   GET /api/admin/analytics/swipe-fatigue
 // @access  Private/Admin
 export const getSwipeFatigueTracker = async (req, res) => {
-  const profiles = await Profile.find({})
+  await sendCachedAnalytics("admin:analytics:swipe-fatigue", res, async () => {
+    const profiles = await Profile.find({})
     .populate("user", "username email lastActiveAt isPremium banned")
     .select("user name profileImage likes passes matches superLikes likesUsedToday")
     .lean();
@@ -538,12 +559,13 @@ export const getSwipeFatigueTracker = async (req, res) => {
     ? Number(((totalRightSwipes / totalSwipesOverall) * 100).toFixed(1))
     : 50;
 
-  res.status(200).json({
+  return {
     overallRightSwipeRatio,
     totalRightSwipes,
     totalLeftSwipes,
     fatiguedCount: candidates.length,
     fatiguedUsers: candidates.slice(0, 20),
+  };
   });
 };
 

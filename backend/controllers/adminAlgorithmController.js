@@ -8,37 +8,48 @@ import {
 import { explainRecommendation } from "../services/recommendation/explainer.js";
 import RecommendationImpression from "../models/recommendationImpressionModel.js";
 import Profile from "../models/profileModel.js";
+import { getOrFetch } from "../utils/cache.js";
+
+const ALGORITHM_CONFIG_TTL_MS = 2 * 60 * 1000;
 
 // @desc    Get current recommendation ranking weights, A/B variants, and exploration configuration
 // @route   GET /api/admin/algorithm
 // @access  Private/Admin
 export const getAlgorithmConfig = async (req, res) => {
-  const [totalImpressions, variantCounts] = await Promise.all([
-    RecommendationImpression.countDocuments({}),
-    RecommendationImpression.aggregate([
-      {
-        $group: {
-          _id: "$experimentVariant",
-          count: { $sum: 1 },
-        },
-      },
-    ]),
-  ]);
+  const payload = await getOrFetch(
+    "admin:algorithm:config",
+    async () => {
+      const [totalImpressions, variantCounts] = await Promise.all([
+        RecommendationImpression.countDocuments({}),
+        RecommendationImpression.aggregate([
+          {
+            $group: {
+              _id: "$experimentVariant",
+              count: { $sum: 1 },
+            },
+          },
+        ]),
+      ]);
 
-  const variantDistribution = {};
-  variantCounts.forEach((v) => {
-    variantDistribution[v._id || "control"] = v.count;
-  });
+      const variantDistribution = {};
+      variantCounts.forEach((v) => {
+        variantDistribution[v._id || "control"] = v.count;
+      });
 
-  res.status(200).json({
-    version: ALGORITHM_VERSION,
-    defaultWeights: RANKING_WEIGHTS,
-    variants: RANKING_WEIGHT_VARIANTS,
-    explorationRatio: EXPLORATION_RATIO,
-    diversityWindow: DIVERSITY_WINDOW,
-    totalImpressionsLogged: totalImpressions,
-    variantDistribution,
-  });
+      return {
+        version: ALGORITHM_VERSION,
+        defaultWeights: RANKING_WEIGHTS,
+        variants: RANKING_WEIGHT_VARIANTS,
+        explorationRatio: EXPLORATION_RATIO,
+        diversityWindow: DIVERSITY_WINDOW,
+        totalImpressionsLogged: totalImpressions,
+        variantDistribution,
+      };
+    },
+    { ttlMs: ALGORITHM_CONFIG_TTL_MS }
+  );
+
+  res.status(200).json(payload);
 };
 
 // @desc    Simulate or inspect ranking explanation between two users

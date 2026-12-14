@@ -1,5 +1,8 @@
 import Announcement from "../models/announcementModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { getOrFetch, invalidateCache } from "../utils/cache.js";
+
+const ACTIVE_ANNOUNCEMENTS_TTL_MS = 60 * 1000;
 
 // @desc    List all announcements for admin panel
 // @route   GET /api/admin/announcements
@@ -56,6 +59,7 @@ export const createAnnouncement = async (req, res) => {
     req,
   });
 
+  invalidateCache("announcements:active");
   res.status(201).json({ message: "Announcement created", announcement });
 };
 
@@ -97,6 +101,7 @@ export const updateAnnouncement = async (req, res) => {
     req,
   });
 
+  invalidateCache("announcements:active");
   res.status(200).json({ message: "Announcement updated", announcement });
 };
 
@@ -117,6 +122,7 @@ export const deleteAnnouncement = async (req, res) => {
     req,
   });
 
+  invalidateCache("announcements:active");
   res.status(200).json({ message: "Announcement deleted", id });
 };
 
@@ -124,17 +130,23 @@ export const deleteAnnouncement = async (req, res) => {
 // @route   GET /api/announcements/active
 // @access  Public
 export const getActiveAnnouncements = async (req, res) => {
-  const now = new Date();
-  const filter = {
-    active: true,
-    startDate: { $lte: now },
-    $or: [{ endDate: { $exists: false } }, { endDate: null }, { endDate: { $gt: now } }],
-  };
+  const announcements = await getOrFetch(
+    "announcements:active",
+    async () => {
+      const now = new Date();
+      const filter = {
+        active: true,
+        startDate: { $lte: now },
+        $or: [{ endDate: { $exists: false } }, { endDate: null }, { endDate: { $gt: now } }],
+      };
 
-  const announcements = await Announcement.find(filter)
-    .sort({ priority: -1, createdAt: -1 })
-    .limit(5)
-    .lean();
+      return Announcement.find(filter)
+        .sort({ priority: -1, createdAt: -1 })
+        .limit(5)
+        .lean();
+    },
+    { ttlMs: ACTIVE_ANNOUNCEMENTS_TTL_MS }
+  );
 
   res.status(200).json({ announcements });
 };

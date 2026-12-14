@@ -1,4 +1,7 @@
 import RecommendationImpression from "../../models/recommendationImpressionModel.js";
+import { getCached, setCached } from "../../utils/cache.js";
+
+const EXPOSURE_CACHE_TTL_MS = 5 * 60 * 1000;
 
 const EXPOSURE_WINDOW_DAYS = 30;
 const PENALTY_PERCENTILE = 0.9; // candidates above this percentile of *this pool's* exposure start getting damped
@@ -6,12 +9,36 @@ const MAX_POPULARITY_PENALTY = 0.15; // capped low — a monitoring-oriented nud
 
 async function getExposureCounts(candidateUserIds) {
   if (candidateUserIds.length === 0) return new Map();
-  const since = new Date(Date.now() - EXPOSURE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
-  const results = await RecommendationImpression.aggregate([
-    { $match: { candidateUser: { $in: candidateUserIds }, createdAt: { $gte: since } } },
-    { $group: { _id: "$candidateUser", count: { $sum: 1 } } },
-  ]);
-  return new Map(results.map((r) => [r._id.toString(), r.count]));
+
+  const exposureMap = new Map();
+  const missingIds = [];
+
+  for (const id of candidateUserIds) {
+    const key = id.toString();
+    const cached = getCached(`rec:exposure:${key}`);
+    if (cached !== undefined) {
+      exposureMap.set(key, cached);
+    } else {
+      missingIds.push(id);
+    }
+  }
+
+  if (missingIds.length > 0) {
+    const since = new Date(Date.now() - EXPOSURE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+    const results = await RecommendationImpression.aggregate([
+      { $match: { candidateUser: { $in: missingIds }, createdAt: { $gte: since } } },
+      { $group: { _id: "$candidateUser", count: { $sum: 1 } } },
+    ]);
+    const fetchedCounts = new Map(results.map((r) => [r._id.toString(), r.count]));
+    for (const id of missingIds) {
+      const key = id.toString();
+      const count = fetchedCounts.get(key) || 0;
+      exposureMap.set(key, count);
+      setCached(`rec:exposure:${key}`, count, EXPOSURE_CACHE_TTL_MS);
+    }
+  }
+
+  return exposureMap;
 }
 
 // Section 24 — guards against the "popular -> more exposure -> more likes ->
