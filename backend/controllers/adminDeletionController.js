@@ -4,6 +4,7 @@ import Profile from "../models/profileModel.js";
 import Chat from "../models/chatModel.js";
 import Message from "../models/messageModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // @desc    List deletion requests with filters & pagination
 // @route   GET /api/admin/deletion-requests?status=&search=&page=
@@ -19,10 +20,11 @@ export const listDeletionRequests = async (req, res) => {
   }
 
   if (search.trim()) {
+    const safeSearch = escapeRegex(search.trim());
     const matchingUsers = await User.find({
       $or: [
-        { username: { $regex: search.trim(), $options: "i" } },
-        { email: { $regex: search.trim(), $options: "i" } },
+        { username: { $regex: safeSearch, $options: "i" } },
+        { email: { $regex: safeSearch, $options: "i" } },
       ],
     }).select("_id");
     filter.user = { $in: matchingUsers.map((u) => u._id) };

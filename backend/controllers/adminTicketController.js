@@ -1,5 +1,6 @@
 import Ticket from "../models/ticketModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 import Profile from "../models/profileModel.js";
 
 const PAGE_SIZE = 20;
@@ -16,9 +17,10 @@ export const listTickets = async (req, res) => {
   if (priority) filter.priority = priority;
   if (category) filter.category = category;
   if (search.trim()) {
+    const safeSearch = escapeRegex(search.trim());
     filter.$or = [
-      { subject: { $regex: search.trim(), $options: "i" } },
-      { body: { $regex: search.trim(), $options: "i" } },
+      { subject: { $regex: safeSearch, $options: "i" } },
+      { body: { $regex: safeSearch, $options: "i" } },
     ];
   }
 

@@ -3,6 +3,7 @@ import User from "../models/userModel.js";
 import Profile from "../models/profileModel.js";
 import BroadcastLog from "../models/broadcastLogModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 const expo = new Expo({
   accessToken: process.env.EXPO_ACCESS_TOKEN,
@@ -44,7 +45,7 @@ async function buildSegmentQuery(filters = {}) {
   }
 
   if (location && location.trim()) {
-    profileQuery.location = { $regex: location.trim(), $options: "i" };
+    profileQuery.location = { $regex: escapeRegex(location.trim()), $options: "i" };
     requiresProfileJoin = true;
   }
 

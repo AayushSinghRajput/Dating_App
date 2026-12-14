@@ -6,6 +6,7 @@ import Transaction from "../models/transactionModel.js";
 import Chat from "../models/chatModel.js";
 import { notifyBannedUser } from "../utils/notify.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 const PAGE_SIZE = 25;
 
@@ -19,18 +20,19 @@ export const listUsers = async (req, res) => {
   const filter = {};
 
   if (search.trim()) {
+    const safeSearch = escapeRegex(search.trim());
     const isObjectId =
       mongoose.Types.ObjectId.isValid(search.trim()) && search.trim().length === 24;
     const matchingProfiles = await Profile.find({
-      name: { $regex: search.trim(), $options: "i" },
+      name: { $regex: safeSearch, $options: "i" },
     })
       .select("user")
       .lean();
     const userIdsFromName = matchingProfiles.map((p) => p.user);
 
     filter.$or = [
-      { username: { $regex: search.trim(), $options: "i" } },
-      { email: { $regex: search.trim(), $options: "i" } },
+      { username: { $regex: safeSearch, $options: "i" } },
+      { email: { $regex: safeSearch, $options: "i" } },
       { _id: { $in: userIdsFromName } },
     ];
 
@@ -342,9 +344,10 @@ export const listSubscriptions = async (req, res) => {
   }
 
   if (search.trim()) {
+    const safeSearch = escapeRegex(search.trim());
     filter.$or = [
-      { username: { $regex: search.trim(), $options: "i" } },
-      { email: { $regex: search.trim(), $options: "i" } },
+      { username: { $regex: safeSearch, $options: "i" } },
+      { email: { $regex: safeSearch, $options: "i" } },
     ];
   }
 

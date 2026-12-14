@@ -2,6 +2,7 @@ import User from "../models/userModel.js";
 import { generateToken } from "../utils/generate_token.js";
 import { generateUniqueReferralCode, applyReferralReward } from "../utils/referral.js";
 import { checkDeviceBlacklist } from "../utils/deviceCheck.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 function getClientDeviceInfo(req) {
   const deviceId = (req.headers["x-device-id"] || req.body?.deviceId || "").toString().trim();
@@ -34,7 +35,9 @@ export const registerUser = async (req, res) => {
     });
 
   const normalizedEmail = email.trim().toLowerCase();
-  const userExists = await User.findOne({ email: { $regex: new RegExp(`^${normalizedEmail}$`, "i") } });
+  const userExists = await User.findOne({
+    email: { $regex: new RegExp(`^${escapeRegex(normalizedEmail)}$`, "i") },
+  });
   if (userExists) return res.status(400).json({ message: "User already exists" });
 
   let referrer = null;
@@ -57,7 +60,7 @@ export const registerUser = async (req, res) => {
   });
 
   if (referrer) {
-    await applyReferralReward(referrer._id);
+    await applyReferralReward(referrer._id, { deviceId, hardwareFingerprint, ip });
   }
 
   res.status(201).json({
@@ -89,7 +92,9 @@ export const loginUser = async (req, res) => {
   }
 
   const normalizedEmail = email.trim().toLowerCase();
-  const user = await User.findOne({ email: { $regex: new RegExp(`^${normalizedEmail}$`, "i") } });
+  const user = await User.findOne({
+    email: { $regex: new RegExp(`^${escapeRegex(normalizedEmail)}$`, "i") },
+  });
   if (user && !user.password) {
     return res.status(401).json({
       message: "This account signs in with Google. Please use 'Continue with Google'.",
@@ -163,6 +168,9 @@ export const googleAuth = async (req, res) => {
     .flatMap((id) => (id ? id.split(",").map((s) => s.trim()) : []))
     .filter(Boolean);
 
+  if (process.env.NODE_ENV === "production" && allowedAudiences.length === 0) {
+    return res.status(500).json({ message: "Google OAuth audience is not configured" });
+  }
   if (allowedAudiences.length > 0 && !allowedAudiences.includes(payload.aud)) {
     return res.status(401).json({ message: "Invalid Google token audience" });
   }
@@ -170,7 +178,12 @@ export const googleAuth = async (req, res) => {
     return res.status(400).json({ message: "This Google account has no email" });
   }
 
-  let user = await User.findOne({ $or: [{ googleId: payload.sub }, { email: payload.email }] });
+  const isEmailVerified = payload.email_verified === "true" || payload.email_verified === true;
+  let user = await User.findOne(
+    isEmailVerified
+      ? { $or: [{ googleId: payload.sub }, { email: payload.email }] }
+      : { googleId: payload.sub }
+  );
 
   if (!user) {
     if (!acceptedTerms) {

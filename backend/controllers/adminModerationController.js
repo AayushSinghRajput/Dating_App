@@ -2,6 +2,7 @@ import Profile from "../models/profileModel.js";
 import User from "../models/userModel.js";
 import ModerationFlag from "../models/moderationFlagModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // @desc    Cloudinary webhook for auto-moderation
 // @route   POST /api/admin/cloudinary-webhook
@@ -58,10 +59,11 @@ export const listModerationFlags = async (req, res) => {
   }
 
   if (search.trim()) {
+    const safeSearch = escapeRegex(search.trim());
     const matchingUsers = await User.find({
       $or: [
-        { username: { $regex: search.trim(), $options: "i" } },
-        { email: { $regex: search.trim(), $options: "i" } },
+        { username: { $regex: safeSearch, $options: "i" } },
+        { email: { $regex: safeSearch, $options: "i" } },
       ],
     }).select("_id");
     filter.user = { $in: matchingUsers.map((u) => u._id) };

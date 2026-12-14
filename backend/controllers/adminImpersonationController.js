@@ -11,6 +11,9 @@ export const generateImpersonationSession = async (req, res) => {
 
   const targetUser = await User.findById(userId).select("-password");
   if (!targetUser) return res.status(404).json({ message: "User not found" });
+  if (targetUser.isAdmin) {
+    return res.status(403).json({ message: "Cannot impersonate another administrator account." });
+  }
 
   const targetProfile = await Profile.findOne({ user: userId });
 

@@ -1,4 +1,5 @@
 import AuditLog from "../models/auditLogModel.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // @desc    List system audit logs
 // @route   GET /api/admin/audit-logs?action=&page=
@@ -12,12 +13,13 @@ export const listAuditLogs = async (req, res) => {
   if (action) filter.action = action;
 
   if (search.trim()) {
+    const safeSearch = escapeRegex(search.trim());
     const matchingAdmins = await import("../models/userModel.js").then((m) =>
       m.default
         .find({
           $or: [
-            { username: { $regex: search.trim(), $options: "i" } },
-            { email: { $regex: search.trim(), $options: "i" } },
+            { username: { $regex: safeSearch, $options: "i" } },
+            { email: { $regex: safeSearch, $options: "i" } },
           ],
         })
         .select("_id")
@@ -25,8 +27,8 @@ export const listAuditLogs = async (req, res) => {
     const adminIds = matchingAdmins.map((u) => u._id);
 
     filter.$or = [
-      { action: { $regex: search.trim(), $options: "i" } },
-      { targetType: { $regex: search.trim(), $options: "i" } },
+      { action: { $regex: safeSearch, $options: "i" } },
+      { targetType: { $regex: safeSearch, $options: "i" } },
       { admin: { $in: adminIds } },
     ];
   }

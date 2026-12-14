@@ -127,7 +127,7 @@ import {
   getPromptModerationStats,
 } from "../controllers/adminPromptModerationController.js";
 import { protect } from "../middleware/authMiddleware.js";
-import { protectAdmin } from "../middleware/adminMiddleware.js";
+import { protectAdmin, requireAdminRole } from "../middleware/adminMiddleware.js";
 
 const router = express.Router();
 
@@ -248,30 +248,30 @@ router.post("/email-campaigns/:id/send", sendEmailCampaign);
 router.delete("/email-campaigns/:id", deleteEmailCampaign);
 
 // Admin Role Management & RBAC (Feature 24)
-router.get("/roles", listAdmins);
-router.patch("/roles/:userId", assignAdminRole);
-router.post("/roles/promote", promoteToAdmin);
-router.delete("/roles/:userId", revokeAdminAccess);
+router.get("/roles", requireAdminRole("superadmin"), listAdmins);
+router.patch("/roles/:userId", requireAdminRole("superadmin"), assignAdminRole);
+router.post("/roles/promote", requireAdminRole("superadmin"), promoteToAdmin);
+router.delete("/roles/:userId", requireAdminRole("superadmin"), revokeAdminAccess);
 
 // Feature Flag Manager (Feature 25)
 router.get("/flags", listFeatureFlags);
-router.post("/flags", createFeatureFlag);
-router.patch("/flags/:id", updateFeatureFlag);
-router.delete("/flags/:id", deleteFeatureFlag);
+router.post("/flags", requireAdminRole("superadmin"), createFeatureFlag);
+router.patch("/flags/:id", requireAdminRole("superadmin"), updateFeatureFlag);
+router.delete("/flags/:id", requireAdminRole("superadmin"), deleteFeatureFlag);
 
 // Subscription Plan Editor & Pricing Configurator (Feature 26)
 router.get("/plan-tiers", listPlanTiers);
-router.post("/plan-tiers", createPlanTier);
-router.patch("/plan-tiers/:id", updatePlanTier);
-router.delete("/plan-tiers/:id", deletePlanTier);
+router.post("/plan-tiers", requireAdminRole("superadmin"), createPlanTier);
+router.patch("/plan-tiers/:id", requireAdminRole("superadmin"), updatePlanTier);
+router.delete("/plan-tiers/:id", requireAdminRole("superadmin"), deletePlanTier);
 router.get("/plans", listPlans);
-router.post("/plans", createPlan);
-router.patch("/plans/:id", updatePlan);
-router.delete("/plans/:id", deletePlan);
+router.post("/plans", requireAdminRole("superadmin"), createPlan);
+router.patch("/plans/:id", requireAdminRole("superadmin"), updatePlan);
+router.delete("/plans/:id", requireAdminRole("superadmin"), deletePlan);
 
 // App Configuration & Global Limits (Feature 27)
 router.get("/config", getAppConfig);
-router.patch("/config", updateAppConfig);
+router.patch("/config", requireAdminRole("superadmin"), updateAppConfig);
 
 // Coupon / Promo Code Manager (Feature 28)
 router.get("/coupons", listCoupons);
@@ -283,7 +283,7 @@ router.delete("/coupons/:id", deleteCoupon);
 router.get("/users/:userId/export", exportUserData);
 
 // User Impersonation & Simulation Mode (Feature 30)
-router.post("/users/:userId/impersonate", generateImpersonationSession);
+router.post("/users/:userId/impersonate", requireAdminRole("superadmin"), generateImpersonationSession);
 
 // Shadowban & Trust Score Matrix (Feature 31)
 router.get("/users/shadowbanned", listShadowbannedUsers);
