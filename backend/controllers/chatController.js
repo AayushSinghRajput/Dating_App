@@ -120,6 +120,13 @@ export const createOrGetChat = async (req, res) => {
   const { receiverId } = req.body;
   const userId = req.user.id;
 
+  if (!receiverId || !mongoose.Types.ObjectId.isValid(receiverId)) {
+    return res.status(400).json({ message: "Valid receiverId is required." });
+  }
+  if (String(receiverId) === String(userId)) {
+    return res.status(400).json({ message: "Cannot create a chat with yourself." });
+  }
+
   if (await isBlockedEitherWay(userId, receiverId)) {
     return res.status(403).json({ message: "You can't message this user." });
   }

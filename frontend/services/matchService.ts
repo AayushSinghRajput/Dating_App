@@ -1,11 +1,10 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BASE_URL, handleAuthFailure } from "./apiClient";
+import { BASE_URL, handleAuthFailure, getToken, fetchWithTimeout } from "./apiClient";
 
 export const likeProfile = async (targetProfileId: string) => {
   try {
-    const token = await AsyncStorage.getItem("token");
+    const token = await getToken();
     if (!token) throw new Error("User not authenticated");
-    const response = await fetch(`${BASE_URL}/api/match/like`, {
+    const response = await fetchWithTimeout(`${BASE_URL}/api/match/like`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -27,9 +26,9 @@ export const likeProfile = async (targetProfileId: string) => {
 
 export const superLikeProfile = async (targetProfileId: string) => {
   try {
-    const token = await AsyncStorage.getItem("token");
+    const token = await getToken();
     if (!token) throw new Error("User not authenticated");
-    const response = await fetch(`${BASE_URL}/api/match/super-like`, {
+    const response = await fetchWithTimeout(`${BASE_URL}/api/match/super-like`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -47,9 +46,9 @@ export const superLikeProfile = async (targetProfileId: string) => {
 };
 
 export const rewindLastSwipe = async (): Promise<{ targetProfileId: string }> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated");
-  const response = await fetch(`${BASE_URL}/api/match/rewind`, {
+  const response = await fetchWithTimeout(`${BASE_URL}/api/match/rewind`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -60,9 +59,9 @@ export const rewindLastSwipe = async (): Promise<{ targetProfileId: string }> =>
 
 export const passProfile = async (targetProfileId: string) => {
   try {
-    const token = await AsyncStorage.getItem("token");
+    const token = await getToken();
     if (!token) throw new Error("User not authenticated");
-    const response = await fetch(`${BASE_URL}/api/match/pass`, {
+    const response = await fetchWithTimeout(`${BASE_URL}/api/match/pass`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -98,9 +97,9 @@ export interface MatchProfile {
  */
 export const getMatches = async (): Promise<MatchProfile[]> => {
   try {
-    const token = await AsyncStorage.getItem("token");
+    const token = await getToken();
     if (!token) throw new Error("User not authenticated");
-    const response = await fetch(`${BASE_URL}/api/match/matches`, {
+    const response = await fetchWithTimeout(`${BASE_URL}/api/match/matches`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -133,9 +132,9 @@ export interface LikedByProfile {
 }
 
 export const getLikedByMe = async (): Promise<LikedByProfile[]> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/match/liked-by`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/match/liked-by`, {
     headers: { Authorization: `Bearer ${authToken}` },
   });
   const data = await res.json();
@@ -144,9 +143,9 @@ export const getLikedByMe = async (): Promise<LikedByProfile[]> => {
 };
 
 export const unmatchUser = async (targetUserId: string): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/match/unmatch`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/match/unmatch`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

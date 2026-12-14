@@ -1,7 +1,6 @@
 import { io, Socket } from "socket.io-client";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState, AppStateStatus } from "react-native";
-import { BASE_URL } from "../services/apiClient";
+import { BASE_URL, getToken } from "../services/apiClient";
 
 export const socket: Socket = io(BASE_URL, {
   autoConnect: false,
@@ -15,7 +14,7 @@ export const socket: Socket = io(BASE_URL, {
  */
 export const connectSocket = async (forceReconnect = false): Promise<void> => {
   try {
-    const token = await AsyncStorage.getItem("token");
+    const token = await getToken();
     if (!token) {
       if (socket.connected) {
         socket.disconnect();

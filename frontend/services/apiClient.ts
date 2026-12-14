@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Toast from "react-native-toast-message";
 import * as Application from "expo-application";
 import * as Crypto from "expo-crypto";
+import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
 // Shared HTTP/auth infrastructure used by every feature service. Not a
@@ -90,7 +91,7 @@ export const handleAuthFailure = async (response: Response): Promise<boolean> =>
   }
 
   if (response.status === 401 || response.status === 403) {
-    const currentToken = token || (await AsyncStorage.getItem("token"));
+    const currentToken = await getToken();
     if (currentToken && !isHandlingAuthFailure) {
       isHandlingAuthFailure = true;
       try {
@@ -170,25 +171,59 @@ export const onAuthChange = (listener: AuthListener | null) => {
   authListener = listener;
 };
 
-export const initToken = async (): Promise<void> => {
-  const storedToken = await AsyncStorage.getItem("token");
+const SECURE_TOKEN_KEY = "soulmate_auth_token";
+const LEGACY_TOKEN_KEY = "token";
+
+async function readStoredToken(): Promise<string | null> {
+  if (Platform.OS === "web") {
+    return AsyncStorage.getItem(LEGACY_TOKEN_KEY);
+  }
+  const secure = await SecureStore.getItemAsync(SECURE_TOKEN_KEY);
+  if (secure) return secure;
+
+  // One-time migration from legacy AsyncStorage so existing sessions stay logged in.
+  const legacy = await AsyncStorage.getItem(LEGACY_TOKEN_KEY);
+  if (legacy) {
+    await SecureStore.setItemAsync(SECURE_TOKEN_KEY, legacy).catch(() => {});
+    await AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => {});
+    return legacy;
+  }
+  return null;
+}
+
+export const getToken = async (): Promise<string | null> => {
+  if (token) return token;
+  const storedToken = await readStoredToken();
   if (storedToken) token = storedToken;
+  return storedToken;
+};
+
+export const initToken = async (): Promise<void> => {
+  await getToken();
 };
 
 export const saveToken = async (newToken: string): Promise<void> => {
   token = newToken;
-  await AsyncStorage.setItem("token", newToken);
+  if (Platform.OS === "web") {
+    await AsyncStorage.setItem(LEGACY_TOKEN_KEY, newToken);
+  } else {
+    await SecureStore.setItemAsync(SECURE_TOKEN_KEY, newToken);
+    await AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => {});
+  }
   authListener?.(true);
 };
 
 export const clearToken = async (): Promise<void> => {
   token = null;
-  await AsyncStorage.removeItem("token");
+  if (Platform.OS !== "web") {
+    await SecureStore.deleteItemAsync(SECURE_TOKEN_KEY).catch(() => {});
+  }
+  await AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => {});
   authListener?.(false);
 };
 
 export const getCurrentUserId = async (): Promise<string | null> => {
-  const t = token || (await AsyncStorage.getItem("token"));
+  const t = await getToken();
   if (!t) return null;
   try {
     return JSON.parse(atob(t.split(".")[1])).id;

@@ -1,6 +1,3 @@
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -9,18 +6,25 @@ export class ApiError extends Error {
   }
 }
 
-export async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {
-  const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+function toProxyUrl(endpoint: string): string {
+  const normalized = endpoint.startsWith("/api/")
+    ? endpoint.slice(4)
+    : endpoint.startsWith("/")
+      ? endpoint
+      : `/${endpoint}`;
+  return `/api/proxy${normalized}`;
+}
 
+export async function fetchWithAuth(endpoint: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers || {});
-  headers.set("Content-Type", "application/json");
-  if (token) {
-    headers.set("Authorization", `Bearer ${token}`);
+  if (!headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+  const response = await fetch(toProxyUrl(endpoint), {
     ...options,
     headers,
+    credentials: "same-origin",
   });
 
   if (response.status === 401) {
@@ -51,29 +55,34 @@ export async function fetchWithAuth(endpoint: string, options: RequestInit = {})
 export const adminApi = {
   // Auth
   login: async (email: string, password: string) => {
-    const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    const res = await fetch("/api/admin-auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
       body: JSON.stringify({ email, password }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
     if (!res.ok) throw new ApiError(data?.message || "Login failed", res.status);
-    const isAdmin = Boolean(data?.user?.isAdmin ?? data?.isAdmin);
-    if (!isAdmin) {
-      throw new ApiError("Access Denied: This account does not have admin privileges.", 403);
-    }
-    if (!data.user) {
-      data.user = {
-        id: data._id,
-        username: data.username,
-        email: data.email,
-        isAdmin: true,
-      };
-    }
     return data;
   },
 
-  getMe: () => fetchWithAuth("/api/admin/me"),
+  logout: async () => {
+    await fetch("/api/admin-auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+    }).catch(() => {});
+  },
+
+  getMe: async () => {
+    const res = await fetch("/api/admin-auth/me", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(data?.message || "Session expired", res.status);
+    return data;
+  },
 
   // Analytics (Phase 3)
   getAnalytics: () => fetchWithAuth("/api/admin/analytics"),

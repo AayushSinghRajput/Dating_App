@@ -1,7 +1,6 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
-import { BASE_URL, token, initToken, handleAuthFailure } from "./apiClient";
+import { BASE_URL, token, initToken, handleAuthFailure, getToken, fetchWithTimeout } from "./apiClient";
 import { ProfilePrompt } from "@/src/constants/prompts";
 
 export interface PhotoAsset {
@@ -99,7 +98,7 @@ export const createOrUpdateProfile = async (
     });
 
     // ✅ Hit backend route (your createOrUpateProfile)
-    const res = await fetch(`${BASE_URL}/api/profile/create`, {
+    const res = await fetchWithTimeout(`${BASE_URL}/api/profile/create`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -125,7 +124,7 @@ export const getProfile = async (): Promise<Profile> => {
     if (!token) await initToken();
     if (!token) throw new Error("User not authenticated.");
 
-    const res = await fetch(`${BASE_URL}/api/profile/me`, {
+    const res = await fetchWithTimeout(`${BASE_URL}/api/profile/me`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -171,11 +170,11 @@ export interface DiscoveryProfile {
 
 //Get all profiles
 export const getAllProfiles = async (): Promise<DiscoveryProfile[]> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated.");
 
   try {
-    const response = await fetch(`${BASE_URL}/api/profile/allprofiles`, {
+    const response = await fetchWithTimeout(`${BASE_URL}/api/profile/allprofiles`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -208,9 +207,9 @@ export interface PhotosResponse {
 }
 
 export const removePhotoApi = async (url: string): Promise<PhotosResponse> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/profile/photos`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/profile/photos`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",
@@ -224,9 +223,9 @@ export const removePhotoApi = async (url: string): Promise<PhotosResponse> => {
 };
 
 export const setPrimaryPhotoApi = async (url: string): Promise<PhotosResponse> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/profile/photos/primary`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/profile/photos/primary`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -240,9 +239,9 @@ export const setPrimaryPhotoApi = async (url: string): Promise<PhotosResponse> =
 };
 
 export const setIncognitoModeApi = async (incognito: boolean): Promise<boolean> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/profile/incognito`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/profile/incognito`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -256,7 +255,7 @@ export const setIncognitoModeApi = async (incognito: boolean): Promise<boolean> 
 };
 
 export const submitVerificationSelfie = async (fileUri: string): Promise<boolean> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
 
   let result: FileSystem.FileSystemUploadResult;
@@ -291,9 +290,9 @@ export const submitVerificationSelfie = async (fileUri: string): Promise<boolean
 
 export const toggleFavorite = async (targetUserId: string) => {
   try {
-    const token = await AsyncStorage.getItem("token");
+    const token = await getToken();
     if (!token) throw new Error("User not authenticated");
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `${BASE_URL}/api/profile/${targetUserId}/favorite`,
       {
         method: "POST",
@@ -322,9 +321,9 @@ export const toggleFavorite = async (targetUserId: string) => {
 
 export const getFavorites = async () => {
   try {
-    const token = await AsyncStorage.getItem("token");
+    const token = await getToken();
     if (!token) throw new Error("User not authenticated");
-    const response = await fetch(`${BASE_URL}/api/profile/favorites`, {
+    const response = await fetchWithTimeout(`${BASE_URL}/api/profile/favorites`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -360,9 +359,9 @@ export interface BlockedUser {
 // interrupt someone looking at a profile.
 export const recordProfileView = async (targetUserId: string): Promise<void> => {
   try {
-    const authToken = await AsyncStorage.getItem("token");
+    const authToken = await getToken();
     if (!authToken) return;
-    await fetch(`${BASE_URL}/api/profile/${targetUserId}/view`, {
+    await fetchWithTimeout(`${BASE_URL}/api/profile/${targetUserId}/view`, {
       method: "POST",
       headers: { Authorization: `Bearer ${authToken}` },
     });
@@ -372,9 +371,9 @@ export const recordProfileView = async (targetUserId: string): Promise<void> => 
 };
 
 export const blockUserApi = async (targetUserId: string): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/profile/${targetUserId}/block`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/profile/${targetUserId}/block`, {
     method: "POST",
     headers: { Authorization: `Bearer ${authToken}` },
   });
@@ -383,9 +382,9 @@ export const blockUserApi = async (targetUserId: string): Promise<void> => {
 };
 
 export const unblockUserApi = async (targetUserId: string): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/profile/${targetUserId}/unblock`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/profile/${targetUserId}/unblock`, {
     method: "POST",
     headers: { Authorization: `Bearer ${authToken}` },
   });
@@ -394,9 +393,9 @@ export const unblockUserApi = async (targetUserId: string): Promise<void> => {
 };
 
 export const getBlockedUsersApi = async (): Promise<BlockedUser[]> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/profile/blocked`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/profile/blocked`, {
     headers: { Authorization: `Bearer ${authToken}` },
   });
   const data = await res.json();

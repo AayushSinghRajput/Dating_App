@@ -1,5 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BASE_URL } from "./apiClient";
+import { BASE_URL, fetchWithTimeout, getToken } from "./apiClient";
 
 export interface ReferralInfo {
   referralCode: string;
@@ -7,9 +6,9 @@ export interface ReferralInfo {
 }
 
 export const getReferralInfo = async (): Promise<ReferralInfo> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/referrals/me`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/referrals/me`, {
     headers: { Authorization: `Bearer ${authToken}` },
   });
   const data = await res.json();

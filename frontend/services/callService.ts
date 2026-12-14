@@ -1,5 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BASE_URL } from "./apiClient";
+import { BASE_URL, fetchWithTimeout, getToken } from "./apiClient";
 
 export interface IceServerConfig {
   urls: string | string[];
@@ -32,14 +31,14 @@ export const getIceServers = async (): Promise<IceServerConfig[]> => {
     return cachedIceServers;
   }
 
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   const headers: Record<string, string> = {};
   if (authToken) {
     headers["Authorization"] = `Bearer ${authToken}`;
   }
 
   try {
-    const res = await fetch(`${BASE_URL}/api/calls/ice-servers`, { headers });
+    const res = await fetchWithTimeout(`${BASE_URL}/api/calls/ice-servers`, { headers });
 
     if (res.ok) {
       const data = await res.json();
@@ -63,7 +62,7 @@ export const getIceServers = async (): Promise<IceServerConfig[]> => {
 export const getCallOfferApi = async (callId: string): Promise<any | null> => {
   if (!callId) return null;
   try {
-    const res = await fetch(`${BASE_URL}/api/calls/${callId}/offer`);
+    const res = await fetchWithTimeout(`${BASE_URL}/api/calls/${callId}/offer`);
     if (res.ok) {
       const data = await res.json();
       return data?.offer || null;
@@ -85,7 +84,7 @@ export const answerCallApi = async (
 ): Promise<boolean> => {
   if (!callId || !answer) return false;
   try {
-    const res = await fetch(`${BASE_URL}/api/calls/answer`, {
+    const res = await fetchWithTimeout(`${BASE_URL}/api/calls/answer`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ callId, toUserId, answer }),
@@ -104,7 +103,7 @@ export const answerCallApi = async (
 export const rejectCallApi = async (callId: string, toUserId?: string): Promise<boolean> => {
   if (!callId && !toUserId) return false;
   try {
-    const res = await fetch(`${BASE_URL}/api/calls/reject`, {
+    const res = await fetchWithTimeout(`${BASE_URL}/api/calls/reject`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -125,7 +124,7 @@ export const rejectCallApi = async (callId: string, toUserId?: string): Promise<
 export const endCallApi = async (callId: string, toUserId?: string): Promise<boolean> => {
   if (!callId && !toUserId) return false;
   try {
-    const res = await fetch(`${BASE_URL}/api/calls/end`, {
+    const res = await fetchWithTimeout(`${BASE_URL}/api/calls/end`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

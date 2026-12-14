@@ -9,6 +9,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import Toast from "react-native-toast-message";
 import { socket, connectSocket } from "../utils/socket";
+import { getToken } from "@/services/apiClient";
 import {
   AppNotification,
   getNotifications,
@@ -36,7 +37,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
   const refresh = useCallback(async () => {
     try {
-      const token = await AsyncStorage.getItem("token");
+      const token = await getToken();
       if (!token) {
         setNotifications([]);
         setUnreadCount(0);
