@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { adminApi } from "@/lib/api";
+import { clearAllCache } from "@/lib/cache";
 
 interface AdminUser {
   id: string;
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem("adminUser");
     }
     await adminApi.logout();
+    clearAllCache();
     setToken(null);
     setUser(null);
     router.push("/login");
@@ -51,9 +53,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    if (user) {
+      setIsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
     adminApi
       .getMe()
       .then((res) => {
+        if (cancelled) return;
         if (res?.user) {
           setUser(res.user);
         } else {
@@ -61,12 +70,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       })
       .catch(() => {
-        logout();
+        if (!cancelled) logout();
       })
       .finally(() => {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       });
-  }, [logout, pathname]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [logout, pathname, user]);
 
   const login = async (email: string, pass: string) => {
     const data = await adminApi.login(email, pass);

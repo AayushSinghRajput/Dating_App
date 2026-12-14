@@ -8,6 +8,7 @@ import {
   Check,
 } from "lucide-react";
 import { adminApi } from "@/lib/api";
+import { getOrFetch } from "@/lib/cache";
 
 export interface SelectedUser {
   id: string;
@@ -87,7 +88,12 @@ export function UserSelector({
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await adminApi.getUsers(query.trim(), 1, "all");
+        const trimmed = query.trim();
+        const res = await getOrFetch(
+          `user-selector:${trimmed}`,
+          () => adminApi.getUsers(trimmed, 1, "all"),
+          { ttlMs: 30 * 1000 }
+        );
         setUsers(res.users || []);
       } catch (err) {
         console.error("Failed to fetch user list for selector:", err);

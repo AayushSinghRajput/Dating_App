@@ -22,11 +22,11 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadAnalytics = async () => {
+  const loadAnalytics = async (forceRefresh = false) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await adminApi.getAnalytics();
+      const res = await adminApi.getAnalytics(forceRefresh);
       setData(res);
     } catch (err: any) {
       setError(err?.message || "Failed to load dashboard analytics");
@@ -54,7 +54,7 @@ export default function DashboardPage() {
             <p className="text-xs text-slate-400">Aggregated over the last 30 rolling days</p>
           </div>
           <button
-            onClick={loadAnalytics}
+            onClick={() => loadAnalytics(true)}
             disabled={loading}
             className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition-all disabled:opacity-50"
           >
