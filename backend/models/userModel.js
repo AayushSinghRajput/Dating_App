@@ -159,6 +159,20 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+    refreshTokens: {
+      type: [
+        {
+          tokenHash: { type: String, required: true },
+          expiresAt: { type: Date, required: true },
+          createdAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
   },
   { timestamps: true },
 );

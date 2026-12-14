@@ -137,12 +137,33 @@ export const fetchWithTimeout = async (
       headers.set("x-device-id", deviceId);
     }
 
-    const res = await fetch(url, {
+    const res1 = await fetch(url, {
       ...options,
       headers,
       signal: controller.signal,
     });
-    if (!url.includes("/api/auth/login") && !url.includes("/api/auth/register")) {
+    let res = res1;
+    const isAuthEndpoint =
+      url.includes("/api/auth/login") ||
+      url.includes("/api/auth/register") ||
+      url.includes("/api/auth/google") ||
+      url.includes("/api/auth/refresh") ||
+      url.includes("/api/auth/logout");
+
+    if (res.status === 401 && !isAuthEndpoint) {
+      const freshToken = await refreshAccessToken();
+      if (freshToken) {
+        const retryHeaders = new Headers(headers);
+        retryHeaders.set("Authorization", `Bearer ${freshToken}`);
+        res = await fetch(url, {
+          ...options,
+          headers: retryHeaders,
+          signal: controller.signal,
+        });
+      }
+    }
+
+    if (!isAuthEndpoint) {
       await handleAuthFailure(res);
     }
     return res;
@@ -160,6 +181,7 @@ export const fetchWithTimeout = async (
 // without an extra await); AsyncStorage remains the source of truth across
 // app restarts.
 export let token: string | null = null;
+export let refreshToken: string | null = null;
 
 // Module-level pub-sub (same pattern as Toast/GlobalActionSheet) so the root
 // layout's isLoggedIn state stays in sync with the token instead of only
@@ -172,20 +194,22 @@ export const onAuthChange = (listener: AuthListener | null) => {
 };
 
 const SECURE_TOKEN_KEY = "soulmate_auth_token";
+const SECURE_REFRESH_TOKEN_KEY = "soulmate_refresh_token";
 const LEGACY_TOKEN_KEY = "token";
+const LEGACY_REFRESH_TOKEN_KEY = "refreshToken";
 
-async function readStoredToken(): Promise<string | null> {
+async function readStoredValue(secureKey: string, legacyKey: string): Promise<string | null> {
   if (Platform.OS === "web") {
-    return AsyncStorage.getItem(LEGACY_TOKEN_KEY);
+    return AsyncStorage.getItem(legacyKey);
   }
-  const secure = await SecureStore.getItemAsync(SECURE_TOKEN_KEY);
+  const secure = await SecureStore.getItemAsync(secureKey);
   if (secure) return secure;
 
   // One-time migration from legacy AsyncStorage so existing sessions stay logged in.
-  const legacy = await AsyncStorage.getItem(LEGACY_TOKEN_KEY);
+  const legacy = await AsyncStorage.getItem(legacyKey);
   if (legacy) {
-    await SecureStore.setItemAsync(SECURE_TOKEN_KEY, legacy).catch(() => {});
-    await AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => {});
+    await SecureStore.setItemAsync(secureKey, legacy).catch(() => {});
+    await AsyncStorage.removeItem(legacyKey).catch(() => {});
     return legacy;
   }
   return null;
@@ -193,33 +217,101 @@ async function readStoredToken(): Promise<string | null> {
 
 export const getToken = async (): Promise<string | null> => {
   if (token) return token;
-  const storedToken = await readStoredToken();
+  const storedToken = await readStoredValue(SECURE_TOKEN_KEY, LEGACY_TOKEN_KEY);
   if (storedToken) token = storedToken;
   return storedToken;
 };
 
-export const initToken = async (): Promise<void> => {
-  await getToken();
+export const getRefreshToken = async (): Promise<string | null> => {
+  if (refreshToken) return refreshToken;
+  const storedRefresh = await readStoredValue(
+    SECURE_REFRESH_TOKEN_KEY,
+    LEGACY_REFRESH_TOKEN_KEY
+  );
+  if (storedRefresh) refreshToken = storedRefresh;
+  return storedRefresh;
 };
 
-export const saveToken = async (newToken: string): Promise<void> => {
+export const initToken = async (): Promise<void> => {
+  await Promise.all([getToken(), getRefreshToken()]);
+};
+
+export const saveToken = async (
+  newToken: string,
+  newRefreshToken?: string
+): Promise<void> => {
+  const wasLoggedIn = Boolean(token);
   token = newToken;
+  if (newRefreshToken !== undefined) {
+    refreshToken = newRefreshToken;
+  }
   if (Platform.OS === "web") {
     await AsyncStorage.setItem(LEGACY_TOKEN_KEY, newToken);
+    if (newRefreshToken !== undefined) {
+      await AsyncStorage.setItem(LEGACY_REFRESH_TOKEN_KEY, newRefreshToken);
+    }
   } else {
     await SecureStore.setItemAsync(SECURE_TOKEN_KEY, newToken);
     await AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => {});
+    if (newRefreshToken !== undefined) {
+      await SecureStore.setItemAsync(SECURE_REFRESH_TOKEN_KEY, newRefreshToken);
+      await AsyncStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY).catch(() => {});
+    }
   }
-  authListener?.(true);
+  if (!wasLoggedIn) {
+    authListener?.(true);
+  }
 };
 
 export const clearToken = async (): Promise<void> => {
+  const rt = await getRefreshToken().catch(() => null);
+  if (rt) {
+    fetch(`${BASE_URL}/api/auth/logout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken: rt }),
+    }).catch(() => {});
+  }
   token = null;
+  refreshToken = null;
   if (Platform.OS !== "web") {
     await SecureStore.deleteItemAsync(SECURE_TOKEN_KEY).catch(() => {});
+    await SecureStore.deleteItemAsync(SECURE_REFRESH_TOKEN_KEY).catch(() => {});
   }
   await AsyncStorage.removeItem(LEGACY_TOKEN_KEY).catch(() => {});
+  await AsyncStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY).catch(() => {});
   authListener?.(false);
+};
+
+let refreshPromise: Promise<string | null> | null = null;
+
+export const refreshAccessToken = async (): Promise<string | null> => {
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    try {
+      const rt = await getRefreshToken();
+      if (!rt) return null;
+
+      const res = await fetch(`${BASE_URL}/api/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken: rt }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      if (!data?.token) return null;
+
+      await saveToken(data.token, data.refreshToken);
+      return data.token as string;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
 };
 
 export const getCurrentUserId = async (): Promise<string | null> => {

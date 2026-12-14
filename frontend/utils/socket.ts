@@ -1,6 +1,15 @@
 import { io, Socket } from "socket.io-client";
 import { AppState, AppStateStatus } from "react-native";
-import { BASE_URL, getToken } from "../services/apiClient";
+import { BASE_URL, getToken, refreshAccessToken } from "../services/apiClient";
+
+function isTokenExpiringSoon(jwtToken: string): boolean {
+  try {
+    const payload = JSON.parse(atob(jwtToken.split(".")[1]));
+    return typeof payload?.exp === "number" && payload.exp * 1000 <= Date.now() + 30_000;
+  } catch {
+    return false;
+  }
+}
 
 export const socket: Socket = io(BASE_URL, {
   autoConnect: false,
@@ -14,7 +23,11 @@ export const socket: Socket = io(BASE_URL, {
  */
 export const connectSocket = async (forceReconnect = false): Promise<void> => {
   try {
-    const token = await getToken();
+    let token = await getToken();
+    if (token && isTokenExpiringSoon(token)) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed) token = refreshed;
+    }
     if (!token) {
       if (socket.connected) {
         socket.disconnect();

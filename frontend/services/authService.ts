@@ -10,6 +10,7 @@ export interface UserProfile {
 
 export interface AuthResponse {
   token?: string;
+  refreshToken?: string;
   message?: string;
   user?: UserProfile;
 }
@@ -29,7 +30,7 @@ export const login = async (
     const data = await parseJsonResponse<AuthResponse>(res);
     if (!res.ok) throw new Error(data.message || "Login failed.");
 
-    if (data.token) await saveToken(data.token);
+    if (data.token) await saveToken(data.token, data.refreshToken);
     return data;
   } catch (error: any) {
     // Surface the real error message regardless of error type
@@ -71,7 +72,7 @@ export const googleSignIn = async (
     error.requiresSignup = data.requiresSignup;
     throw error;
   }
-  if (data.token) await saveToken(data.token);
+  if (data.token) await saveToken(data.token, data.refreshToken);
   return data;
 };
 
@@ -93,7 +94,7 @@ export const register = async (
     const data = await parseJsonResponse<AuthResponse>(res);
     if (!res.ok) throw new Error(data.message || "Registration failed.");
 
-    if (data.token) await saveToken(data.token);
+    if (data.token) await saveToken(data.token, data.refreshToken);
     return data;
   } catch (error: any) {
     if (error.name === "TypeError")

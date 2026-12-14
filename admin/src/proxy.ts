@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME } from "@/lib/serverAuth";
+import { ADMIN_COOKIE_NAME, ADMIN_REFRESH_COOKIE_NAME } from "@/lib/serverAuth";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -13,7 +13,9 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  const token =
+    request.cookies.get(ADMIN_COOKIE_NAME)?.value ||
+    request.cookies.get(ADMIN_REFRESH_COOKIE_NAME)?.value;
   if (!token) {
     const loginUrl = new URL("/login", request.url);
     return NextResponse.redirect(loginUrl);

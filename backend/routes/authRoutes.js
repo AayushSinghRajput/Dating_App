@@ -1,5 +1,11 @@
 import express from "express";
-import { registerUser, loginUser, googleAuth } from "../controllers/authController.js";
+import {
+  registerUser,
+  loginUser,
+  googleAuth,
+  refreshAccessToken,
+  logoutUser,
+} from "../controllers/authController.js";
 import { forgotPassword, resetPassword, changePassword } from "../controllers/passwordController.js";
 import {
   sendVerificationEmail,
@@ -14,6 +20,8 @@ const router = express.Router();
 router.post("/register", registerUser);
 router.post("/login", loginUser);
 router.post("/google", googleAuth);
+router.post("/refresh", refreshAccessToken);
+router.post("/logout", logoutUser);
 router.get("/me", protect, getCurrentUser);
 router.delete("/account", protect, deleteAccount);
 

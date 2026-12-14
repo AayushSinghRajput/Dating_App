@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  clearAdminTokenCookie,
-  getAdminTokenFromCookies,
+  clearAdminCookies,
+  getAdminTokensFromCookies,
   getBackendUrl,
+  refreshAdminSession,
+  setAdminRefreshCookie,
+  setAdminTokenCookie,
 } from "@/lib/serverAuth";
 
 async function proxyRequest(
   req: NextRequest,
   context: { params: Promise<{ path: string[] }> }
 ) {
-  const token = await getAdminTokenFromCookies();
-  if (!token) {
+  const { token, refreshToken } = await getAdminTokensFromCookies();
+  if (!token && !refreshToken) {
     return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
   }
 
@@ -18,26 +21,51 @@ async function proxyRequest(
   const targetPath = path.map((segment) => encodeURIComponent(segment)).join("/");
   const targetUrl = `${getBackendUrl()}/api/${targetPath}${req.nextUrl.search}`;
 
-  const headers = new Headers();
-  const contentType = req.headers.get("content-type");
-  if (contentType) {
-    headers.set("Content-Type", contentType);
-  } else {
-    headers.set("Content-Type", "application/json");
-  }
-  headers.set("Authorization", `Bearer ${token}`);
-
   const method = req.method.toUpperCase();
   const body =
     method === "GET" || method === "HEAD" ? undefined : await req.arrayBuffer();
 
+  const buildHeaders = (bearer: string) => {
+    const headers = new Headers();
+    const contentType = req.headers.get("content-type");
+    headers.set("Content-Type", contentType || "application/json");
+    headers.set("Authorization", `Bearer ${bearer}`);
+    return headers;
+  };
+
   try {
-    const backendRes = await fetch(targetUrl, {
+    let activeToken = token;
+    let rotatedTokens: { token: string; refreshToken: string } | null = null;
+
+    if (!activeToken && refreshToken) {
+      rotatedTokens = await refreshAdminSession(refreshToken);
+      activeToken = rotatedTokens?.token || null;
+    }
+
+    if (!activeToken) {
+      const res = NextResponse.json({ message: "Session expired" }, { status: 401 });
+      clearAdminCookies(res);
+      return res;
+    }
+
+    let backendRes = await fetch(targetUrl, {
       method,
-      headers,
+      headers: buildHeaders(activeToken),
       body,
       cache: "no-store",
     });
+
+    if (backendRes.status === 401 && refreshToken && !rotatedTokens) {
+      rotatedTokens = await refreshAdminSession(refreshToken);
+      if (rotatedTokens) {
+        backendRes = await fetch(targetUrl, {
+          method,
+          headers: buildHeaders(rotatedTokens.token),
+          body,
+          cache: "no-store",
+        });
+      }
+    }
 
     const responseText = await backendRes.text();
     const res = new NextResponse(responseText, {
@@ -49,7 +77,10 @@ async function proxyRequest(
     });
 
     if (backendRes.status === 401) {
-      clearAdminTokenCookie(res);
+      clearAdminCookies(res);
+    } else if (rotatedTokens) {
+      setAdminTokenCookie(res, rotatedTokens.token);
+      setAdminRefreshCookie(res, rotatedTokens.refreshToken);
     }
     return res;
   } catch {

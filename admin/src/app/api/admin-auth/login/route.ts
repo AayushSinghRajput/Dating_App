@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getBackendUrl, setAdminTokenCookie } from "@/lib/serverAuth";
+import {
+  getBackendUrl,
+  setAdminRefreshCookie,
+  setAdminTokenCookie,
+} from "@/lib/serverAuth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,6 +39,9 @@ export async function POST(req: NextRequest) {
 
     const res = NextResponse.json({ user }, { status: 200 });
     setAdminTokenCookie(res, data.token);
+    if (data.refreshToken) {
+      setAdminRefreshCookie(res, data.refreshToken);
+    }
     return res;
   } catch {
     return NextResponse.json(

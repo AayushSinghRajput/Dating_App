@@ -1,8 +1,21 @@
 import { NextResponse } from "next/server";
-import { clearAdminTokenCookie } from "@/lib/serverAuth";
+import {
+  clearAdminCookies,
+  getAdminTokensFromCookies,
+  getBackendUrl,
+} from "@/lib/serverAuth";
 
 export async function POST() {
+  const { refreshToken } = await getAdminTokensFromCookies();
+  if (refreshToken) {
+    await fetch(`${getBackendUrl()}/api/auth/logout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    }).catch(() => {});
+  }
+
   const res = NextResponse.json({ message: "Logged out" }, { status: 200 });
-  clearAdminTokenCookie(res);
+  clearAdminCookies(res);
   return res;
 }
