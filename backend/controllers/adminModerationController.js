@@ -3,12 +3,27 @@ import User from "../models/userModel.js";
 import ModerationFlag from "../models/moderationFlagModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
+import cloudinary from "../config/cloudinary.js";
 
 // @desc    Cloudinary webhook for auto-moderation
 // @route   POST /api/admin/cloudinary-webhook
 // @access  Public (called by Cloudinary)
 export const cloudinaryModerationWebhook = async (req, res) => {
   try {
+    const signature = req.headers["x-cld-signature"];
+    const timestamp = req.headers["x-cld-timestamp"];
+    if (
+      !signature ||
+      !timestamp ||
+      !cloudinary.utils.verifyNotificationSignature(
+        JSON.stringify(req.body || {}),
+        timestamp,
+        signature
+      )
+    ) {
+      return res.status(401).json({ message: "Invalid Cloudinary webhook signature" });
+    }
+
     const { public_id, secure_url, moderation } = req.body || {};
     const latestModeration = Array.isArray(moderation) ? moderation[moderation.length - 1] : moderation;
 
