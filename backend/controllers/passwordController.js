@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import User from "../models/userModel.js";
 import { sendPasswordResetEmail } from "../utils/email.js";
+import { invalidateAuthUserCache } from "../middleware/authMiddleware.js";
 
 // @desc    Request a password reset code by email
 // @route   POST /api/auth/forgot-password
@@ -86,6 +87,7 @@ export const resetPassword = async (req, res) => {
   user.resetPasswordExpires = undefined;
   user.resetPasswordAttempts = 0;
   await user.save();
+  invalidateAuthUserCache(user._id);
 
   res.status(200).json({ message: "Password reset successfully" });
 };
@@ -111,6 +113,7 @@ export const changePassword = async (req, res) => {
   user.password = newPassword;
   user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
+  invalidateAuthUserCache(user._id);
 
   res.status(200).json({ message: "Password changed successfully" });
 };

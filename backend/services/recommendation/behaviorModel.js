@@ -1,5 +1,8 @@
 import RecommendationEvent from "../../models/recommendationEventModel.js";
 import Profile from "../../models/profileModel.js";
+import { getCached, setCached } from "../../utils/cache.js";
+
+const TASTE_CACHE_TTL_MS = 5 * 60 * 1000;
 
 // How many of the most recent likes to learn from — recent taste matters
 // more than a user's entire lifetime history, and this keeps the query cheap.
@@ -140,8 +143,21 @@ export async function buildTasteProfilesForUsers(userIds) {
   const result = new Map();
   if (userIds.length === 0) return result;
 
+  const missingIds = [];
+  for (const id of userIds) {
+    const key = id.toString();
+    const cached = getCached(`rec:taste:${key}`);
+    if (cached !== undefined) {
+      if (cached !== null) result.set(key, cached);
+    } else {
+      missingIds.push(id);
+    }
+  }
+
+  if (missingIds.length === 0) return result;
+
   const events = await RecommendationEvent.aggregate([
-    { $match: { user: { $in: userIds }, type: { $in: ["LIKE", "SUPER_LIKE", "PASS", "BLOCK", "REPORT"] } } },
+    { $match: { user: { $in: missingIds }, type: { $in: ["LIKE", "SUPER_LIKE", "PASS", "BLOCK", "REPORT"] } } },
     { $sort: { createdAt: -1 } },
     { $group: { _id: "$user", events: { $push: { targetUser: "$targetUser", type: "$type" } } } },
   ]);
@@ -151,14 +167,23 @@ export async function buildTasteProfilesForUsers(userIds) {
   const allTargetUserIds = [
     ...new Set(events.flatMap((e) => e.events.map((ev) => ev.targetUser.toString()))),
   ];
-  if (allTargetUserIds.length === 0) return result;
 
-  const profiles = await Profile.find({ user: { $in: allTargetUserIds } })
-    .select("user hobbies age relationshipGoals")
-    .lean();
-  const profileByUserId = new Map(profiles.map((p) => [p.user.toString(), p]));
+  let profileByUserId = new Map();
+  if (allTargetUserIds.length > 0) {
+    const profiles = await Profile.find({ user: { $in: allTargetUserIds } })
+      .select("user hobbies age relationshipGoals")
+      .lean();
+    profileByUserId = new Map(profiles.map((p) => [p.user.toString(), p]));
+  }
 
-  for (const [userId, userEvents] of eventsByUserId) {
+  for (const id of missingIds) {
+    const userId = id.toString();
+    const userEvents = eventsByUserId.get(userId);
+    if (!userEvents || userEvents.length === 0) {
+      setCached(`rec:taste:${userId}`, null, TASTE_CACHE_TTL_MS);
+      continue;
+    }
+
     const likeEvents = userEvents
       .filter((e) => e.type === "LIKE" || e.type === "SUPER_LIKE")
       .slice(0, MAX_LIKES_CONSIDERED);
@@ -171,7 +196,8 @@ export async function buildTasteProfilesForUsers(userIds) {
       })
       .filter(Boolean);
 
-    const summary = summarizeInteractions(weightedProfiles);
+    const summary = summarizeInteractions(weightedProfiles) || null;
+    setCached(`rec:taste:${userId}`, summary, TASTE_CACHE_TTL_MS);
     if (summary) result.set(userId, summary);
   }
 

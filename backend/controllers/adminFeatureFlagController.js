@@ -1,5 +1,8 @@
 import FeatureFlag from "../models/featureFlagModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { getOrFetch, invalidateCache } from "../utils/cache.js";
+
+const CLIENT_FLAGS_TTL_MS = 5 * 60 * 1000;
 
 const DEFAULT_FLAGS = [
   {
@@ -106,6 +109,7 @@ export const createFeatureFlag = async (req, res) => {
     req,
   });
 
+  invalidateCache("flags:client");
   res.status(201).json({ message: "Feature flag created", flag });
 };
 
@@ -131,6 +135,7 @@ export const updateFeatureFlag = async (req, res) => {
     req,
   });
 
+  invalidateCache("flags:client");
   res.status(200).json({ message: "Feature flag updated", flag });
 };
 
@@ -151,6 +156,7 @@ export const deleteFeatureFlag = async (req, res) => {
     req,
   });
 
+  invalidateCache("flags:client");
   res.status(200).json({ message: "Feature flag deleted", id });
 };
 
@@ -158,20 +164,26 @@ export const deleteFeatureFlag = async (req, res) => {
 // @route   GET /api/flags/client
 // @access  Public
 export const getClientFeatureFlags = async (req, res) => {
-  const flags = await FeatureFlag.find({ enabled: true })
-    .select("key rolloutPercentage minimumAppVersion targetTiers")
-    .lean();
+  const flagMap = await getOrFetch(
+    "flags:client",
+    async () => {
+      const flags = await FeatureFlag.find({ enabled: true })
+        .select("key rolloutPercentage minimumAppVersion targetTiers")
+        .lean();
 
-  const flagMap = Object.fromEntries(
-    flags.map((f) => [
-      f.key,
-      {
-        enabled: true,
-        rollout: f.rolloutPercentage,
-        minVersion: f.minimumAppVersion,
-        tiers: f.targetTiers,
-      },
-    ])
+      return Object.fromEntries(
+        flags.map((f) => [
+          f.key,
+          {
+            enabled: true,
+            rollout: f.rolloutPercentage,
+            minVersion: f.minimumAppVersion,
+            tiers: f.targetTiers,
+          },
+        ])
+      );
+    },
+    { ttlMs: CLIENT_FLAGS_TTL_MS }
   );
 
   res.status(200).json({ flags: flagMap });

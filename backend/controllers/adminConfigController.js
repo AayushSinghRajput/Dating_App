@@ -1,5 +1,8 @@
 import AppConfig from "../models/appConfigModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { getOrFetch, invalidateCache } from "../utils/cache.js";
+
+const CLIENT_CONFIG_TTL_MS = 5 * 60 * 1000;
 
 // @desc    Get dating app global configuration
 // @route   GET /api/admin/config
@@ -51,6 +54,7 @@ export const updateAppConfig = async (req, res) => {
     req,
   });
 
+  invalidateCache("config:client");
   res.status(200).json({ message: "App configuration updated successfully", config });
 };
 
@@ -58,32 +62,40 @@ export const updateAppConfig = async (req, res) => {
 // @route   GET /api/config/client
 // @access  Public
 export const getClientConfig = async (req, res) => {
-  let config = await AppConfig.findOne({ key: "global_dating_config" }).lean();
-  if (!config) {
-    config = {
-      freeDailySwipeLimit: 50,
-      premiumDailySwipeLimit: 9999,
-      freeSuperLikesPerWeek: 1,
-      boostDurationMinutes: 30,
-      defaultDiscoveryRadiusKm: 50,
-      maxDiscoveryRadiusKm: 150,
-      maintenanceMode: false,
-      maintenanceNotice: "",
-    };
-  }
+  const payload = await getOrFetch(
+    "config:client",
+    async () => {
+      let config = await AppConfig.findOne({ key: "global_dating_config" }).lean();
+      if (!config) {
+        config = {
+          freeDailySwipeLimit: 50,
+          premiumDailySwipeLimit: 9999,
+          freeSuperLikesPerWeek: 1,
+          boostDurationMinutes: 30,
+          defaultDiscoveryRadiusKm: 50,
+          maxDiscoveryRadiusKm: 150,
+          maintenanceMode: false,
+          maintenanceNotice: "",
+        };
+      }
 
-  res.status(200).json({
-    limits: {
-      freeDailySwipeLimit: config.freeDailySwipeLimit,
-      premiumDailySwipeLimit: config.premiumDailySwipeLimit,
-      freeSuperLikesPerWeek: config.freeSuperLikesPerWeek,
-      boostDurationMinutes: config.boostDurationMinutes,
-      defaultDiscoveryRadiusKm: config.defaultDiscoveryRadiusKm,
-      maxDiscoveryRadiusKm: config.maxDiscoveryRadiusKm,
+      return {
+        limits: {
+          freeDailySwipeLimit: config.freeDailySwipeLimit,
+          premiumDailySwipeLimit: config.premiumDailySwipeLimit,
+          freeSuperLikesPerWeek: config.freeSuperLikesPerWeek,
+          boostDurationMinutes: config.boostDurationMinutes,
+          defaultDiscoveryRadiusKm: config.defaultDiscoveryRadiusKm,
+          maxDiscoveryRadiusKm: config.maxDiscoveryRadiusKm,
+        },
+        maintenance: {
+          active: config.maintenanceMode || false,
+          notice: config.maintenanceNotice || "",
+        },
+      };
     },
-    maintenance: {
-      active: config.maintenanceMode || false,
-      notice: config.maintenanceNotice || "",
-    },
-  });
+    { ttlMs: CLIENT_CONFIG_TTL_MS }
+  );
+
+  res.status(200).json(payload);
 };

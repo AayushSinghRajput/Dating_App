@@ -1,6 +1,9 @@
 import User from "../models/userModel.js";
 import Plan from "../models/planModel.js";
 import { ensureDefaultTiersAndPlans } from "../config/plans.js";
+import { getOrFetch } from "./cache.js";
+
+const PLANS_CACHE_TTL_MS = 10 * 60 * 1000;
 
 export const FREE_DAILY_LIKES = 20;
 export const FREE_DAILY_SUPER_LIKES = 1;
@@ -62,9 +65,14 @@ export async function getUserPlanEntitlements(userId) {
     .select("isPremium currentPlan premiumStartedAt premiumExpiresAt")
     .lean();
 
-  const freePlan = await Plan.findOne({
-    $or: [{ planId: "free" }, { tier: "free", isDefault: true }],
-  }).lean();
+  const freePlan = await getOrFetch(
+    "plans:free",
+    () =>
+      Plan.findOne({
+        $or: [{ planId: "free" }, { tier: "free", isDefault: true }],
+      }).lean(),
+    { ttlMs: PLANS_CACHE_TTL_MS }
+  );
 
   const freePerks = mergePerks(BASE_FREE_PERKS, freePlan?.perks || {});
 
@@ -111,9 +119,17 @@ export async function getUserPlanEntitlements(userId) {
   }
 
   const subscribedPlanId = user.currentPlan && user.currentPlan !== "free" ? user.currentPlan : "pro_monthly";
-  let paidPlan = await Plan.findOne({ planId: subscribedPlanId }).lean();
+  let paidPlan = await getOrFetch(
+    `plans:byId:${subscribedPlanId}`,
+    () => Plan.findOne({ planId: subscribedPlanId }).lean(),
+    { ttlMs: PLANS_CACHE_TTL_MS }
+  );
   if (!paidPlan) {
-    paidPlan = await Plan.findOne({ tier: { $ne: "free" }, active: true }).sort({ price: 1 }).lean();
+    paidPlan = await getOrFetch(
+      "plans:defaultPaid",
+      () => Plan.findOne({ tier: { $ne: "free" }, active: true }).sort({ price: 1 }).lean(),
+      { ttlMs: PLANS_CACHE_TTL_MS }
+    );
   }
 
   const mergedPerks = mergePerks(freePerks, paidPlan?.perks || {

@@ -1,6 +1,14 @@
 import jwt from "jsonwebtoken";
 import User from "../models/userModel.js";
 import { checkDeviceBlacklist } from "../utils/deviceCheck.js";
+import { getOrFetch, invalidateCache } from "../utils/cache.js";
+
+const AUTH_USER_TTL_MS = 20 * 1000;
+
+export function invalidateAuthUserCache(userId) {
+  if (!userId) return;
+  invalidateCache(`auth:user:${String(userId)}`);
+}
 
 export const protect = async (req, res, next) => {
   let token;
@@ -17,7 +25,11 @@ export const protect = async (req, res, next) => {
       if (decoded.type === "refresh") {
         return res.status(401).json({ message: "Not authorized, invalid token type" });
       }
-      req.user = await User.findById(decoded.id).select("-password");
+      req.user = await getOrFetch(
+        `auth:user:${decoded.id}`,
+        () => User.findById(decoded.id).select("-password"),
+        { ttlMs: AUTH_USER_TTL_MS }
+      );
       if (!req.user) {
         return res.status(401).json({ message: "Not authorized, user not found" });
       }

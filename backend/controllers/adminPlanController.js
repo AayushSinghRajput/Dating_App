@@ -2,6 +2,9 @@ import Plan from "../models/planModel.js";
 import PlanTier from "../models/planTierModel.js";
 import { ensureDefaultTiersAndPlans } from "../config/plans.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { getOrFetch, invalidateCache } from "../utils/cache.js";
+
+const ACTIVE_PLANS_TTL_MS = 10 * 60 * 1000;
 
 // ============================================================================
 // PLAN TIER MASTER CRUD
@@ -59,6 +62,7 @@ export const createPlanTier = async (req, res) => {
     req,
   });
 
+  invalidateCache("plans:");
   res.status(201).json({ message: "Plan tier created", tier });
 };
 
@@ -82,6 +86,7 @@ export const updatePlanTier = async (req, res) => {
     req,
   });
 
+  invalidateCache("plans:");
   res.status(200).json({ message: "Plan tier updated", tier });
 };
 
@@ -114,6 +119,7 @@ export const deletePlanTier = async (req, res) => {
     req,
   });
 
+  invalidateCache("plans:");
   res.status(200).json({ message: "Plan tier deleted", id });
 };
 
@@ -203,6 +209,7 @@ export const createPlan = async (req, res) => {
     req,
   });
 
+  invalidateCache("plans:");
   res.status(201).json({ message: "Subscription plan created", plan });
 };
 
@@ -257,6 +264,7 @@ export const updatePlan = async (req, res) => {
     req,
   });
 
+  invalidateCache("plans:");
   res.status(200).json({ message: "Subscription plan updated", plan });
 };
 
@@ -283,6 +291,7 @@ export const deletePlan = async (req, res) => {
     req,
   });
 
+  invalidateCache("plans:");
   res.status(200).json({ message: "Plan deleted", id });
 };
 
@@ -290,10 +299,17 @@ export const deletePlan = async (req, res) => {
 // @route   GET /api/plans/active
 // @access  Public
 export const getActivePlans = async (req, res) => {
-  await ensureDefaultTiersAndPlans();
-  const [plans, tiers] = await Promise.all([
-    Plan.find({ active: true }).sort({ sortOrder: 1, price: 1 }).lean(),
-    PlanTier.find({ active: true }).sort({ sortOrder: 1, createdAt: 1 }).lean(),
-  ]);
-  res.status(200).json({ plans, tiers });
+  const payload = await getOrFetch(
+    "plans:active",
+    async () => {
+      await ensureDefaultTiersAndPlans();
+      const [plans, tiers] = await Promise.all([
+        Plan.find({ active: true }).sort({ sortOrder: 1, price: 1 }).lean(),
+        PlanTier.find({ active: true }).sort({ sortOrder: 1, createdAt: 1 }).lean(),
+      ]);
+      return { plans, tiers };
+    },
+    { ttlMs: ACTIVE_PLANS_TTL_MS }
+  );
+  res.status(200).json(payload);
 };
