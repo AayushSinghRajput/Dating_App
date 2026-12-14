@@ -22,7 +22,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useChatNotifications } from "@/contexts/ChatNotificationContext";
 import { getAllChats, createOrGetChat } from "@/services/chatService";
-import { getMatches, MatchProfile } from "@/services/matchService";
+import { getMatches, invalidateMatchesCache, MatchProfile } from "@/services/matchService";
 import ScreenHeader from "@/src/components/ui/ScreenHeader";
 import TabSwipeWrapper from "@/src/components/TabSwipeWrapper";
 import { formatChatTime } from "@/src/utils/dateFormatters";
@@ -66,6 +66,32 @@ export default function Chats() {
   const searchInputRef = useRef<TextInput>(null);
   const onlineUserIdsRef = useRef<Set<string>>(new Set());
 
+  const loadChats = useCallback(async () => {
+    const chatsData = await getAllChats().catch((err) => {
+      if (err.message !== "User not authenticated") {
+        console.warn("Failed to fetch chats:", err?.message);
+      }
+      return [] as any[];
+    });
+
+    if (Array.isArray(chatsData)) {
+      const mappedChats: Chat[] = chatsData.map((c) => {
+        const otherId = String(c.otherUserId || "");
+        const isOnline = Boolean(
+          c.isOnline || (otherId && onlineUserIdsRef.current.has(otherId))
+        );
+        return {
+          ...c,
+          id: c.id || c._id,
+          isOnline,
+        };
+      });
+      setChats(mappedChats);
+    } else {
+      setChats([]);
+    }
+  }, []);
+
   const loadData = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setRefreshing(true);
@@ -74,35 +100,13 @@ export default function Chats() {
     }
 
     try {
-      const [chatsData, matchesData] = await Promise.all([
-        getAllChats().catch((err) => {
-          if (err.message !== "User not authenticated") {
-            console.warn("Failed to fetch chats:", err?.message);
-          }
-          return [] as any[];
-        }),
-        getMatches().catch((err) => {
+      const [, matchesData] = await Promise.all([
+        loadChats(),
+        getMatches(isRefresh).catch((err) => {
           console.warn("Failed to fetch matches:", err?.message);
           return [] as MatchProfile[];
         }),
       ]);
-
-      if (Array.isArray(chatsData)) {
-        const mappedChats: Chat[] = chatsData.map((c) => {
-          const otherId = String(c.otherUserId || "");
-          const isOnline = Boolean(
-            c.isOnline || (otherId && onlineUserIdsRef.current.has(otherId))
-          );
-          return {
-            ...c,
-            id: c.id || c._id,
-            isOnline,
-          };
-        });
-        setChats(mappedChats);
-      } else {
-        setChats([]);
-      }
 
       setMatches(Array.isArray(matchesData) ? matchesData : []);
     } catch (error: any) {
@@ -117,11 +121,15 @@ export default function Chats() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [loadChats]);
 
   useEffect(() => {
     loadData();
-  }, [loadData, unreadChatsCount]);
+  }, [loadData]);
+
+  useEffect(() => {
+    loadChats();
+  }, [loadChats, unreadChatsCount]);
 
   // Real-time online presence and unmatch handling
   useEffect(() => {
@@ -169,6 +177,7 @@ export default function Chats() {
     };
 
     const handleUnmatched = ({ byUserId }: { byUserId: string }) => {
+      invalidateMatchesCache();
       setChats((prev) => prev.filter((chat) => chat.otherUserId !== byUserId));
       setMatches((prev) => prev.filter((m) => m.userId !== byUserId));
     };

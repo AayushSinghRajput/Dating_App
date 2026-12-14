@@ -1,4 +1,12 @@
 import { BASE_URL, handleAuthFailure, getToken, fetchWithTimeout } from "./apiClient";
+import { getOrFetch, invalidateCache } from "./cache";
+
+const MATCHES_CACHE_KEY = "match:matches";
+const MATCHES_TTL_MS = 60 * 1000;
+
+export const invalidateMatchesCache = (): void => {
+  invalidateCache(MATCHES_CACHE_KEY);
+};
 
 export const likeProfile = async (targetProfileId: string) => {
   try {
@@ -17,7 +25,11 @@ export const likeProfile = async (targetProfileId: string) => {
       const data = await response.json().catch(() => ({}));
       throw new Error(data.message || "Failed to like profile");
     }
-    return await response.json();
+    const data = await response.json();
+    if (data?.matched || data?.isMatch || data?.match) {
+      invalidateCache(MATCHES_CACHE_KEY);
+    }
+    return data;
   } catch (error: any) {
     console.error("Error liking profile:", error.message);
     throw new Error(error.message || "Failed to like profile");
@@ -38,6 +50,9 @@ export const superLikeProfile = async (targetProfileId: string) => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || "Failed to send super like");
+    if (data?.matched || data?.isMatch || data?.match) {
+      invalidateCache(MATCHES_CACHE_KEY);
+    }
     return data;
   } catch (error: any) {
     console.error("Error super-liking profile:", error.message);
@@ -95,30 +110,36 @@ export interface MatchProfile {
 /**
  * Get all matches for the logged-in user
  */
-export const getMatches = async (): Promise<MatchProfile[]> => {
-  try {
-    const token = await getToken();
-    if (!token) throw new Error("User not authenticated");
-    const response = await fetchWithTimeout(`${BASE_URL}/api/match/matches`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    if (!response.ok) {
-      await handleAuthFailure(response);
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.message || "Failed to get matches");
-    }
-    const data = await response.json();
-    return data.matches || [];
-  } catch (error: any) {
-    console.error(
-      "Error fetching matches:",
-      error.message
-    );
-    throw new Error(error.message || "Failed to get matches");
-  }
+export const getMatches = async (forceRefresh = false): Promise<MatchProfile[]> => {
+  return getOrFetch(
+    MATCHES_CACHE_KEY,
+    async () => {
+      try {
+        const token = await getToken();
+        if (!token) throw new Error("User not authenticated");
+        const response = await fetchWithTimeout(`${BASE_URL}/api/match/matches`, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (!response.ok) {
+          await handleAuthFailure(response);
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.message || "Failed to get matches");
+        }
+        const data = await response.json();
+        return data.matches || [];
+      } catch (error: any) {
+        console.error(
+          "Error fetching matches:",
+          error.message
+        );
+        throw new Error(error.message || "Failed to get matches");
+      }
+    },
+    { ttlMs: MATCHES_TTL_MS, forceRefresh }
+  );
 };
 
 export interface LikedByProfile {
@@ -155,4 +176,5 @@ export const unmatchUser = async (targetUserId: string): Promise<void> => {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to unmatch");
+  invalidateCache(MATCHES_CACHE_KEY);
 };

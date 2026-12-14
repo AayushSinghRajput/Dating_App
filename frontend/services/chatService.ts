@@ -1,5 +1,17 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { BASE_URL, getCurrentUserId, handleAuthFailure, getToken, fetchWithTimeout } from "./apiClient";
+import { getCached, getOrFetch, invalidateCache, setCached } from "./cache";
+
+const CHAT_MESSAGES_PREFIX = "chat:messages:";
+const CHAT_MESSAGES_TTL_MS = 60 * 1000;
+
+export const getCachedMessagesByChatId = (chatId: string): Message[] | undefined => {
+  return getCached<Message[]>(`${CHAT_MESSAGES_PREFIX}${chatId}`, true);
+};
+
+export const setCachedMessagesByChatId = (chatId: string, messages: Message[]): void => {
+  setCached(`${CHAT_MESSAGES_PREFIX}${chatId}`, messages, CHAT_MESSAGES_TTL_MS);
+};
 
 export interface CallLogInfo {
   callType: "audio" | "video";
@@ -143,37 +155,44 @@ export const getChatById = async (chatId: string): Promise<Chat> => {
 };
 
 export const getMessagesByChatId = async (
-  chatId: string
+  chatId: string,
+  forceRefresh = false
 ): Promise<Message[]> => {
-  const token = await getToken();
-  if (!token) throw new Error("User not authenticated");
+  return getOrFetch(
+    `${CHAT_MESSAGES_PREFIX}${chatId}`,
+    async () => {
+      const token = await getToken();
+      if (!token) throw new Error("User not authenticated");
 
-  const currentUserId = await getCurrentUserId();
+      const currentUserId = await getCurrentUserId();
 
-  const res = await fetchWithTimeout(`${BASE_URL}/api/chats/${chatId}/messages`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+      const res = await fetchWithTimeout(`${BASE_URL}/api/chats/${chatId}/messages`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-  if (!res.ok) throw new Error("Failed to fetch messages");
+      if (!res.ok) throw new Error("Failed to fetch messages");
 
-  const data = await res.json();
-  return data.map((m: any) => ({
-    id: m._id,
-    text: m.text,
-    fromMe: m.sender._id === currentUserId,
-    createdAt: m.createdAt,
-    timestamp: new Date(m.createdAt).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-    senderName: m.sender.username,
-    senderAvatar: m.sender.profileImage || "",
-    type: m.type || "text",
-    call: m.call,
-    audio: m.audio,
-    media: m.media,
-    deleted: m.deleted,
-  }));
+      const data = await res.json();
+      return data.map((m: any) => ({
+        id: m._id,
+        text: m.text,
+        fromMe: m.sender._id === currentUserId,
+        createdAt: m.createdAt,
+        timestamp: new Date(m.createdAt).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        senderName: m.sender.username,
+        senderAvatar: m.sender.profileImage || "",
+        type: m.type || "text",
+        call: m.call,
+        audio: m.audio,
+        media: m.media,
+        deleted: m.deleted,
+      }));
+    },
+    { ttlMs: CHAT_MESSAGES_TTL_MS, forceRefresh }
+  );
 };
 
 export const sendMessageApi = async (chatId: string, message: string) =>{
@@ -193,6 +212,7 @@ export const sendMessageApi = async (chatId: string, message: string) =>{
     if (!res.ok) {
       throw new Error(data.message || "Failed to send message");
     }
+    invalidateCache(`${CHAT_MESSAGES_PREFIX}${chatId}`);
     return data;
   } catch (error:any) {
     console.error("Failed to send message:",error.message || error);
@@ -239,6 +259,7 @@ export const sendVoiceMessageApi = async (
   if (result.status < 200 || result.status >= 300) {
     throw new Error(data?.message || "Failed to send voice message");
   }
+  invalidateCache(`${CHAT_MESSAGES_PREFIX}${chatId}`);
   return data;
 };
 
@@ -278,6 +299,7 @@ export const sendMediaMessageApi = async (
   if (result.status < 200 || result.status >= 300) {
     throw new Error(data?.message || "Failed to send media message");
   }
+  invalidateCache(`${CHAT_MESSAGES_PREFIX}${chatId}`);
   return data;
 };
 
@@ -297,4 +319,5 @@ export const deleteMessageApi = async (
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to delete message");
+  invalidateCache(CHAT_MESSAGES_PREFIX);
 };

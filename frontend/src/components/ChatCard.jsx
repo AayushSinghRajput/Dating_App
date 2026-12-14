@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
 import { useTheme } from "@/contexts/ThemeContext";
 import { formatChatTime } from "@/src/utils/dateFormatters";
 
@@ -16,7 +17,11 @@ export default function ChatCard({ chat, onPress }) {
       onPress={onPress}
     >
       <View style={styles.avatarWrapper}>
-        <Image source={{ uri: chat.avatar }} style={[styles.avatar, { backgroundColor: colors.surfaceAlt }]} />
+        <Image
+          source={{ uri: chat.avatar }}
+          style={[styles.avatar, { backgroundColor: colors.surfaceAlt }]}
+          cachePolicy="disk"
+        />
         {chat.isOnline && (
           <View style={[styles.onlineDot, { borderColor: colors.surface }]} />
         )}

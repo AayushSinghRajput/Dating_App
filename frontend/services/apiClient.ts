@@ -4,6 +4,7 @@ import * as Application from "expo-application";
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import { clearAllCache } from "./cache";
 
 // Shared HTTP/auth infrastructure used by every feature service. Not a
 // feature itself — keep this file to plumbing only (base URL, token
@@ -285,6 +286,7 @@ export const clearToken = async (): Promise<void> => {
   }
   token = null;
   refreshToken = null;
+  clearAllCache();
   if (Platform.OS !== "web") {
     await SecureStore.deleteItemAsync(SECURE_TOKEN_KEY).catch(() => {});
     await SecureStore.deleteItemAsync(SECURE_REFRESH_TOKEN_KEY).catch(() => {});
