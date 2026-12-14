@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Header } from "@/components/Header";
 import { adminApi } from "@/lib/api";
+import { invalidateCache } from "@/lib/cache";
 
 export default function AnalyticsDashboardPage() {
   const [activeTab, setActiveTab] = useState<
@@ -30,33 +31,50 @@ export default function AnalyticsDashboardPage() {
   const [matchQualityData, setMatchQualityData] = useState<any>(null);
   const [fatigueData, setFatigueData] = useState<any>(null);
 
-  const fetchAllAnalytics = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [rev, coh, fun, geo, mq, fat] = await Promise.all([
-        adminApi.getRevenueAnalytics().catch(() => null),
-        adminApi.getCohortAnalytics().catch(() => null),
-        adminApi.getFunnelAnalytics().catch(() => null),
-        adminApi.getGeoAnalytics().catch(() => null),
-        adminApi.getMatchQualityMetrics().catch(() => null),
-        adminApi.getSwipeFatigueTracker().catch(() => null),
-      ]);
-      setRevenueData(rev);
-      setCohortData(coh);
-      setFunnelData(fun);
-      setGeoData(geo);
-      setMatchQualityData(mq);
-      setFatigueData(fat);
-    } catch (err) {
-      console.error("Failed to load business intelligence:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const fetchTabAnalytics = useCallback(
+    async (
+      tab: "revenue" | "cohorts" | "funnel" | "geo" | "matchQuality" | "fatigue",
+      forceRefresh = false
+    ) => {
+      setLoading(true);
+      try {
+        switch (tab) {
+          case "revenue":
+            setRevenueData(await adminApi.getRevenueAnalytics(forceRefresh).catch(() => null));
+            break;
+          case "cohorts":
+            setCohortData(await adminApi.getCohortAnalytics(forceRefresh).catch(() => null));
+            break;
+          case "funnel":
+            setFunnelData(await adminApi.getFunnelAnalytics(forceRefresh).catch(() => null));
+            break;
+          case "geo":
+            setGeoData(await adminApi.getGeoAnalytics(forceRefresh).catch(() => null));
+            break;
+          case "matchQuality":
+            setMatchQualityData(await adminApi.getMatchQualityMetrics(forceRefresh).catch(() => null));
+            break;
+          case "fatigue":
+            setFatigueData(await adminApi.getSwipeFatigueTracker(forceRefresh).catch(() => null));
+            break;
+        }
+      } catch (err) {
+        console.error("Failed to load business intelligence:", err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
-    fetchAllAnalytics();
-  }, [fetchAllAnalytics]);
+    fetchTabAnalytics(activeTab);
+  }, [activeTab, fetchTabAnalytics]);
+
+  const handleRecalculate = useCallback(() => {
+    invalidateCache("analytics:");
+    fetchTabAnalytics(activeTab, true);
+  }, [activeTab, fetchTabAnalytics]);
 
   // Color helper for cohort retention matrix
   const getRetentionColor = (rate: number | null) => {
@@ -107,7 +125,7 @@ export default function AnalyticsDashboardPage() {
           </div>
 
           <button
-            onClick={fetchAllAnalytics}
+            onClick={handleRecalculate}
             disabled={loading}
             className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300 hover:text-white transition-colors disabled:opacity-50 ml-auto"
           >

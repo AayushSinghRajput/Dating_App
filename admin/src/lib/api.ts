@@ -1,3 +1,9 @@
+import { clearAllCache, getOrFetch, invalidateCache } from "./cache";
+
+const ANALYTICS_TTL_MS = 3 * 60 * 1000;
+const REFERENCE_TTL_MS = 5 * 60 * 1000;
+const AUTH_ME_TTL_MS = 5 * 60 * 1000;
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -28,6 +34,7 @@ export async function fetchWithAuth(endpoint: string, options: RequestInit = {})
   });
 
   if (response.status === 401) {
+    clearAllCache();
     if (typeof window !== "undefined") {
       localStorage.removeItem("adminToken");
       localStorage.removeItem("adminUser");
@@ -67,31 +74,65 @@ export const adminApi = {
   },
 
   logout: async () => {
+    clearAllCache();
     await fetch("/api/admin-auth/logout", {
       method: "POST",
       credentials: "same-origin",
     }).catch(() => {});
   },
 
-  getMe: async () => {
-    const res = await fetch("/api/admin-auth/me", {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store",
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw new ApiError(data?.message || "Session expired", res.status);
-    return data;
-  },
+  getMe: (forceRefresh = false) =>
+    getOrFetch(
+      "auth:me",
+      async () => {
+        const res = await fetch("/api/admin-auth/me", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new ApiError(data?.message || "Session expired", res.status);
+        return data;
+      },
+      { ttlMs: AUTH_ME_TTL_MS, forceRefresh }
+    ),
 
   // Analytics (Phase 3)
-  getAnalytics: () => fetchWithAuth("/api/admin/analytics"),
-  getRevenueAnalytics: () => fetchWithAuth("/api/admin/analytics/revenue"),
-  getCohortAnalytics: () => fetchWithAuth("/api/admin/analytics/cohorts"),
-  getFunnelAnalytics: () => fetchWithAuth("/api/admin/analytics/funnel"),
-  getGeoAnalytics: () => fetchWithAuth("/api/admin/analytics/geo"),
-  getMatchQualityMetrics: () => fetchWithAuth("/api/admin/analytics/match-quality"),
-  getSwipeFatigueTracker: () => fetchWithAuth("/api/admin/analytics/swipe-fatigue"),
+  getAnalytics: (forceRefresh = false) =>
+    getOrFetch("analytics:summary", () => fetchWithAuth("/api/admin/analytics"), {
+      ttlMs: ANALYTICS_TTL_MS,
+      forceRefresh,
+    }),
+  getRevenueAnalytics: (forceRefresh = false) =>
+    getOrFetch("analytics:revenue", () => fetchWithAuth("/api/admin/analytics/revenue"), {
+      ttlMs: ANALYTICS_TTL_MS,
+      forceRefresh,
+    }),
+  getCohortAnalytics: (forceRefresh = false) =>
+    getOrFetch("analytics:cohorts", () => fetchWithAuth("/api/admin/analytics/cohorts"), {
+      ttlMs: ANALYTICS_TTL_MS,
+      forceRefresh,
+    }),
+  getFunnelAnalytics: (forceRefresh = false) =>
+    getOrFetch("analytics:funnel", () => fetchWithAuth("/api/admin/analytics/funnel"), {
+      ttlMs: ANALYTICS_TTL_MS,
+      forceRefresh,
+    }),
+  getGeoAnalytics: (forceRefresh = false) =>
+    getOrFetch("analytics:geo", () => fetchWithAuth("/api/admin/analytics/geo"), {
+      ttlMs: ANALYTICS_TTL_MS,
+      forceRefresh,
+    }),
+  getMatchQualityMetrics: (forceRefresh = false) =>
+    getOrFetch("analytics:match-quality", () => fetchWithAuth("/api/admin/analytics/match-quality"), {
+      ttlMs: ANALYTICS_TTL_MS,
+      forceRefresh,
+    }),
+  getSwipeFatigueTracker: (forceRefresh = false) =>
+    getOrFetch("analytics:swipe-fatigue", () => fetchWithAuth("/api/admin/analytics/swipe-fatigue"), {
+      ttlMs: ANALYTICS_TTL_MS,
+      forceRefresh,
+    }),
 
   // Users
   getUsers: (search = "", page = 1, status = "all") => {
@@ -181,7 +222,11 @@ export const adminApi = {
   },
 
   // Algorithm & Recommendation
-  getAlgorithmConfig: () => fetchWithAuth("/api/admin/algorithm"),
+  getAlgorithmConfig: (forceRefresh = false) =>
+    getOrFetch("ref:algorithm", () => fetchWithAuth("/api/admin/algorithm"), {
+      ttlMs: REFERENCE_TTL_MS,
+      forceRefresh,
+    }),
 
   explainMatch: (viewerId: string, targetUserId: string) =>
     fetchWithAuth("/api/admin/algorithm/explain", {
@@ -385,85 +430,157 @@ export const adminApi = {
     fetchWithAuth(`/api/admin/email-campaigns/${id}`, { method: "DELETE" }),
 
   // Phase 5 — Admin Role Management & RBAC (Feature 24)
-  getAdmins: () => fetchWithAuth("/api/admin/roles"),
-  assignAdminRole: (userId: string, role: string) =>
-    fetchWithAuth(`/api/admin/roles/${userId}`, {
+  getAdmins: (forceRefresh = false) =>
+    getOrFetch("ref:admins", () => fetchWithAuth("/api/admin/roles"), {
+      ttlMs: REFERENCE_TTL_MS,
+      forceRefresh,
+    }),
+  assignAdminRole: async (userId: string, role: string) => {
+    const res = await fetchWithAuth(`/api/admin/roles/${userId}`, {
       method: "PATCH",
       body: JSON.stringify({ role }),
-    }),
-  promoteToAdmin: (emailOrUsername: string, role: string) =>
-    fetchWithAuth("/api/admin/roles/promote", {
+    });
+    invalidateCache("ref:admins");
+    return res;
+  },
+  promoteToAdmin: async (emailOrUsername: string, role: string) => {
+    const res = await fetchWithAuth("/api/admin/roles/promote", {
       method: "POST",
       body: JSON.stringify({ emailOrUsername, role }),
-    }),
-  revokeAdmin: (userId: string) =>
-    fetchWithAuth(`/api/admin/roles/${userId}`, { method: "DELETE" }),
+    });
+    invalidateCache("ref:admins");
+    return res;
+  },
+  revokeAdmin: async (userId: string) => {
+    const res = await fetchWithAuth(`/api/admin/roles/${userId}`, { method: "DELETE" });
+    invalidateCache("ref:admins");
+    return res;
+  },
 
   // Phase 5 — Feature Flags (Feature 25)
-  getFeatureFlags: () => fetchWithAuth("/api/admin/flags"),
-  createFeatureFlag: (data: any) =>
-    fetchWithAuth("/api/admin/flags", {
+  getFeatureFlags: (forceRefresh = false) =>
+    getOrFetch("ref:flags", () => fetchWithAuth("/api/admin/flags"), {
+      ttlMs: REFERENCE_TTL_MS,
+      forceRefresh,
+    }),
+  createFeatureFlag: async (data: any) => {
+    const res = await fetchWithAuth("/api/admin/flags", {
       method: "POST",
       body: JSON.stringify(data),
-    }),
-  updateFeatureFlag: (id: string, data: any) =>
-    fetchWithAuth(`/api/admin/flags/${id}`, {
+    });
+    invalidateCache("ref:flags");
+    return res;
+  },
+  updateFeatureFlag: async (id: string, data: any) => {
+    const res = await fetchWithAuth(`/api/admin/flags/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
-    }),
-  deleteFeatureFlag: (id: string) =>
-    fetchWithAuth(`/api/admin/flags/${id}`, { method: "DELETE" }),
+    });
+    invalidateCache("ref:flags");
+    return res;
+  },
+  deleteFeatureFlag: async (id: string) => {
+    const res = await fetchWithAuth(`/api/admin/flags/${id}`, { method: "DELETE" });
+    invalidateCache("ref:flags");
+    return res;
+  },
 
   // Phase 5 — Subscription Plans & Tier Master Table (Feature 26)
-  getPlanTiers: () => fetchWithAuth("/api/admin/plan-tiers"),
-  createPlanTier: (data: any) =>
-    fetchWithAuth("/api/admin/plan-tiers", {
+  getPlanTiers: (forceRefresh = false) =>
+    getOrFetch("ref:plan-tiers", () => fetchWithAuth("/api/admin/plan-tiers"), {
+      ttlMs: REFERENCE_TTL_MS,
+      forceRefresh,
+    }),
+  createPlanTier: async (data: any) => {
+    const res = await fetchWithAuth("/api/admin/plan-tiers", {
       method: "POST",
       body: JSON.stringify(data),
-    }),
-  updatePlanTier: (id: string, data: any) =>
-    fetchWithAuth(`/api/admin/plan-tiers/${id}`, {
+    });
+    invalidateCache("ref:plan-tiers");
+    return res;
+  },
+  updatePlanTier: async (id: string, data: any) => {
+    const res = await fetchWithAuth(`/api/admin/plan-tiers/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
+    });
+    invalidateCache("ref:plan-tiers");
+    return res;
+  },
+  deletePlanTier: async (id: string) => {
+    const res = await fetchWithAuth(`/api/admin/plan-tiers/${id}`, { method: "DELETE" });
+    invalidateCache("ref:plan-tiers");
+    return res;
+  },
+  getPlans: (forceRefresh = false) =>
+    getOrFetch("ref:plans", () => fetchWithAuth("/api/admin/plans"), {
+      ttlMs: REFERENCE_TTL_MS,
+      forceRefresh,
     }),
-  deletePlanTier: (id: string) =>
-    fetchWithAuth(`/api/admin/plan-tiers/${id}`, { method: "DELETE" }),
-  getPlans: () => fetchWithAuth("/api/admin/plans"),
-  createPlan: (data: any) =>
-    fetchWithAuth("/api/admin/plans", {
+  createPlan: async (data: any) => {
+    const res = await fetchWithAuth("/api/admin/plans", {
       method: "POST",
       body: JSON.stringify(data),
-    }),
-  updatePlan: (id: string, data: any) =>
-    fetchWithAuth(`/api/admin/plans/${id}`, {
+    });
+    invalidateCache("ref:plans");
+    return res;
+  },
+  updatePlan: async (id: string, data: any) => {
+    const res = await fetchWithAuth(`/api/admin/plans/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
-    }),
-  deletePlan: (id: string) =>
-    fetchWithAuth(`/api/admin/plans/${id}`, { method: "DELETE" }),
+    });
+    invalidateCache("ref:plans");
+    return res;
+  },
+  deletePlan: async (id: string) => {
+    const res = await fetchWithAuth(`/api/admin/plans/${id}`, { method: "DELETE" });
+    invalidateCache("ref:plans");
+    return res;
+  },
 
   // Phase 5 — App Configuration & Global Limits (Feature 27)
-  getAppConfig: () => fetchWithAuth("/api/admin/config"),
-  updateAppConfig: (data: any) =>
-    fetchWithAuth("/api/admin/config", {
+  getAppConfig: (forceRefresh = false) =>
+    getOrFetch("ref:config", () => fetchWithAuth("/api/admin/config"), {
+      ttlMs: REFERENCE_TTL_MS,
+      forceRefresh,
+    }),
+  updateAppConfig: async (data: any) => {
+    const res = await fetchWithAuth("/api/admin/config", {
       method: "PATCH",
       body: JSON.stringify(data),
-    }),
+    });
+    invalidateCache("ref:config");
+    return res;
+  },
 
   // Phase 5 — Coupons & Promo Codes (Feature 28)
-  getCoupons: () => fetchWithAuth("/api/admin/coupons"),
-  createCoupon: (data: any) =>
-    fetchWithAuth("/api/admin/coupons", {
+  getCoupons: (forceRefresh = false) =>
+    getOrFetch("ref:coupons", () => fetchWithAuth("/api/admin/coupons"), {
+      ttlMs: REFERENCE_TTL_MS,
+      forceRefresh,
+    }),
+  createCoupon: async (data: any) => {
+    const res = await fetchWithAuth("/api/admin/coupons", {
       method: "POST",
       body: JSON.stringify(data),
-    }),
-  updateCoupon: (id: string, data: any) =>
-    fetchWithAuth(`/api/admin/coupons/${id}`, {
+    });
+    invalidateCache("ref:coupons");
+    return res;
+  },
+  updateCoupon: async (id: string, data: any) => {
+    const res = await fetchWithAuth(`/api/admin/coupons/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),
-    }),
-  deleteCoupon: (id: string) =>
-    fetchWithAuth(`/api/admin/coupons/${id}`, { method: "DELETE" }),
+    });
+    invalidateCache("ref:coupons");
+    return res;
+  },
+  deleteCoupon: async (id: string) => {
+    const res = await fetchWithAuth(`/api/admin/coupons/${id}`, { method: "DELETE" });
+    invalidateCache("ref:coupons");
+    return res;
+  },
 
   // Phase 5 — GDPR Data Export (Feature 29)
   exportUserDataUrl: (userId: string) => `/api/admin/users/${userId}/export`,
