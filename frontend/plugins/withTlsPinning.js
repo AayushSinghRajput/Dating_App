@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const {
   withAndroidManifest,
+  withAppBuildGradle,
   withDangerousMod,
   withInfoPlist,
 } = require("expo/config-plugins");
@@ -54,7 +55,32 @@ module.exports = function withTlsPinning(config) {
     return cfg;
   });
 
-  // 2. Android res/xml/network_security_config.xml
+  // 2. Android build.gradle: configure release keystore signing from env/gradle props
+  config = withAppBuildGradle(config, (cfg) => {
+    let contents = cfg.modResults.contents;
+    if (!contents.includes("MYAPP_UPLOAD_STORE_FILE")) {
+      contents = contents.replace(
+        /signingConfigs\s*\{/,
+        `signingConfigs {
+        if (System.getenv("MYAPP_UPLOAD_STORE_FILE") || project.hasProperty("MYAPP_UPLOAD_STORE_FILE")) {
+            release {
+                storeFile file(System.getenv("MYAPP_UPLOAD_STORE_FILE") ?: MYAPP_UPLOAD_STORE_FILE)
+                storePassword System.getenv("MYAPP_UPLOAD_STORE_PASSWORD") ?: MYAPP_UPLOAD_STORE_PASSWORD
+                keyAlias System.getenv("MYAPP_UPLOAD_KEY_ALIAS") ?: MYAPP_UPLOAD_KEY_ALIAS
+                keyPassword System.getenv("MYAPP_UPLOAD_KEY_PASSWORD") ?: MYAPP_UPLOAD_KEY_PASSWORD
+            }
+        }`
+      );
+      contents = contents.replace(
+        /(release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/,
+        `$1signingConfig (signingConfigs.findByName("release") ?: signingConfigs.debug)`
+      );
+      cfg.modResults.contents = contents;
+    }
+    return cfg;
+  });
+
+  // 3. Android res/xml/network_security_config.xml
   config = withDangerousMod(config, [
     "android",
     async (cfg) => {
