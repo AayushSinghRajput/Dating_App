@@ -2,13 +2,13 @@ import React, { useEffect, useRef } from "react";
 import {
   Animated,
   Easing,
-  Image,
   Modal,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useCall } from "@/contexts/CallContext";
 
@@ -179,7 +179,7 @@ export default function IncomingCallModal() {
 
             {/* Caller Avatar */}
             {avatarUri ? (
-              <Image source={{ uri: avatarUri }} style={styles.avatar} />
+              <Image source={{ uri: avatarUri }} style={styles.avatar} cachePolicy="disk" />
             ) : (
               <View style={[styles.avatar, styles.fallbackAvatar]}>
                 <Text style={styles.fallbackInitial}>

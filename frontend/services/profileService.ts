@@ -1,7 +1,11 @@
 import { Alert } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import { BASE_URL, token, initToken, handleAuthFailure, getToken, fetchWithTimeout } from "./apiClient";
+import { getOrFetch, invalidateCache } from "./cache";
 import { ProfilePrompt } from "@/src/constants/prompts";
+
+const PROFILE_CACHE_KEY = "profile:me";
+const PROFILE_TTL_MS = 2 * 60 * 1000;
 
 export interface PhotoAsset {
   uri: string;
@@ -109,6 +113,7 @@ export const createOrUpdateProfile = async (
     const data: ProfileResponse = await res.json();
     if (!res.ok) throw new Error(data.message || "Failed to save profile.");
 
+    invalidateCache(PROFILE_CACHE_KEY);
     return { ...data, success: true };
   } catch (error: any) {
     console.error("Profile Error:", error);
@@ -119,31 +124,37 @@ export const createOrUpdateProfile = async (
 };
 
 // 🔹 Get Current User Profile
-export const getProfile = async (): Promise<Profile> => {
-  try {
-    if (!token) await initToken();
-    if (!token) throw new Error("User not authenticated.");
+export const getProfile = async (forceRefresh = false): Promise<Profile> => {
+  return getOrFetch(
+    PROFILE_CACHE_KEY,
+    async () => {
+      try {
+        if (!token) await initToken();
+        if (!token) throw new Error("User not authenticated.");
 
-    const res = await fetchWithTimeout(`${BASE_URL}/api/profile/me`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    });
+        const res = await fetchWithTimeout(`${BASE_URL}/api/profile/me`, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      await handleAuthFailure(res);
-      throw new Error(data.message || "Failed to fetch profile.");
-    }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          await handleAuthFailure(res);
+          throw new Error(data.message || "Failed to fetch profile.");
+        }
 
-    return data.profile || data;
-  } catch (error: any) {
-    if (error.name === "TypeError")
-      throw new Error("Network error. Check your connection.");
-    throw new Error(error.message);
-  }
+        return data.profile || data;
+      } catch (error: any) {
+        if (error.name === "TypeError")
+          throw new Error("Network error. Check your connection.");
+        throw new Error(error.message);
+      }
+    },
+    { ttlMs: PROFILE_TTL_MS, forceRefresh }
+  );
 };
 
 // Shape returned by GET /api/profile/allprofiles (see profileController.js's
@@ -221,6 +232,7 @@ export const removePhotoApi = async (url: string): Promise<PhotosResponse> => {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to remove photo");
+  invalidateCache(PROFILE_CACHE_KEY);
   return data;
 };
 
@@ -237,6 +249,7 @@ export const setPrimaryPhotoApi = async (url: string): Promise<PhotosResponse> =
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to set primary photo");
+  invalidateCache(PROFILE_CACHE_KEY);
   return data;
 };
 
@@ -253,6 +266,7 @@ export const setIncognitoModeApi = async (incognito: boolean): Promise<boolean> 
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to update incognito mode");
+  invalidateCache(PROFILE_CACHE_KEY);
   return data.incognito;
 };
 
@@ -287,6 +301,7 @@ export const submitVerificationSelfie = async (fileUri: string): Promise<boolean
   if (result.status < 200 || result.status >= 300) {
     throw new Error(data?.message || "Failed to submit verification photo");
   }
+  invalidateCache(PROFILE_CACHE_KEY);
   return data.verified;
 };
 

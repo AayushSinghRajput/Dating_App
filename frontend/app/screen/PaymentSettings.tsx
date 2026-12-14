@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -154,13 +154,9 @@ export default function PaymentSettings() {
     }
   }, []);
 
-  useEffect(() => {
-    loadData().finally(() => setLoading(false));
-  }, [loadData]);
-
   useFocusEffect(
     useCallback(() => {
-      loadData();
+      loadData().finally(() => setLoading(false));
     }, [loadData])
   );
 

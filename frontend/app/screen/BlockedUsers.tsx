@@ -5,11 +5,11 @@ import {
   StyleSheet,
   ScrollView,
   Pressable,
-  Image,
   ActivityIndicator,
   TextInput,
   Modal,
 } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -275,6 +275,7 @@ export default function BlockedUsers() {
                           "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&h=160&fit=crop",
                       }}
                       style={[styles.avatar, { backgroundColor: colors.surfaceAlt }]}
+                      cachePolicy="disk"
                     />
                     <View style={styles.avatarBadge}>
                       <Ionicons name="close" size={10} color="#ffffff" />

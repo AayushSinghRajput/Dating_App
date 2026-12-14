@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { RTCView } from "react-native-webrtc";
 import { useCall } from "@/contexts/CallContext";
@@ -55,6 +56,7 @@ export default function InCallScreen() {
             <Image
               source={{ uri: remoteUser?.avatar || "https://placehold.co/200x200" }}
               style={styles.avatar}
+              cachePolicy="disk"
             />
             <Text style={styles.name}>{remoteUser?.name}</Text>
             <Text style={styles.status}>

@@ -1,4 +1,14 @@
 import { BASE_URL, fetchWithTimeout, getToken } from "./apiClient";
+import { getOrFetch, invalidateCache } from "./cache";
+
+const ACTIVE_PLANS_CACHE_KEY = "plans:active";
+const ACTIVE_PLANS_TTL_MS = 30 * 60 * 1000;
+const PREMIUM_STATUS_CACHE_KEY = "premium:status";
+const PREMIUM_STATUS_TTL_MS = 60 * 1000;
+
+export const invalidatePremiumStatusCache = (): void => {
+  invalidateCache(PREMIUM_STATUS_CACHE_KEY);
+};
 
 export interface PlanPerks {
   likesPerDay: number;
@@ -62,11 +72,19 @@ export interface PremiumStatus {
   boostActive: boolean;
 }
 
-export const getActivePlans = async (): Promise<{ plans: SubscriptionPlan[]; tiers: PlanTier[] }> => {
-  const res = await fetchWithTimeout(`${BASE_URL}/api/plans/active`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to load subscription plans");
-  return { plans: data.plans || [], tiers: data.tiers || [] };
+export const getActivePlans = async (
+  forceRefresh = false
+): Promise<{ plans: SubscriptionPlan[]; tiers: PlanTier[] }> => {
+  return getOrFetch(
+    ACTIVE_PLANS_CACHE_KEY,
+    async () => {
+      const res = await fetchWithTimeout(`${BASE_URL}/api/plans/active`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to load subscription plans");
+      return { plans: data.plans || [], tiers: data.tiers || [] };
+    },
+    { ttlMs: ACTIVE_PLANS_TTL_MS, forceRefresh }
+  );
 };
 
 export const initiateEsewaPayment = async (planId = "pro_monthly"): Promise<{ formUrl: string }> => {
@@ -101,15 +119,21 @@ export const initiateKhaltiPayment = async (planId = "pro_monthly"): Promise<{ p
   return data;
 };
 
-export const getPremiumStatus = async (): Promise<PremiumStatus> => {
-  const token = await getToken();
-  if (!token) throw new Error("User not authenticated");
-  const res = await fetchWithTimeout(`${BASE_URL}/api/premium/status`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to load premium status");
-  return data;
+export const getPremiumStatus = async (forceRefresh = false): Promise<PremiumStatus> => {
+  return getOrFetch(
+    PREMIUM_STATUS_CACHE_KEY,
+    async () => {
+      const token = await getToken();
+      if (!token) throw new Error("User not authenticated");
+      const res = await fetchWithTimeout(`${BASE_URL}/api/premium/status`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to load premium status");
+      return data;
+    },
+    { ttlMs: PREMIUM_STATUS_TTL_MS, forceRefresh }
+  );
 };
 
 export const activateBoost = async (): Promise<{ boostedUntil: string }> => {
@@ -121,5 +145,6 @@ export const activateBoost = async (): Promise<{ boostedUntil: string }> => {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to activate boost");
+  invalidateCache(PREMIUM_STATUS_CACHE_KEY);
   return data;
 };

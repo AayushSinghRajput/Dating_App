@@ -4,12 +4,12 @@ import {
   Text,
   StyleSheet,
   SectionList,
-  Image,
   Pressable,
   ActivityIndicator,
   RefreshControl,
   StatusBar,
 } from "react-native";
+import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -149,6 +149,7 @@ export default function NotificationScreen() {
                 "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop",
             }}
             style={[styles.avatar, { backgroundColor: colors.surfaceAlt }]}
+            cachePolicy="disk"
           />
           <View
             style={[

@@ -10,9 +10,9 @@ import {
   Text,
   TextInput,
   View,
-  Image,
   Keyboard,
 } from "react-native";
+import { Image as ExpoImage } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import EmojiPicker from "@/src/components/chat/EmojiPicker";
@@ -20,6 +20,7 @@ import Toast from "react-native-toast-message";
 import * as ImagePicker from "expo-image-picker";
 import {
   Message,
+  getCachedMessagesByChatId,
   getMessagesByChatId,
   sendMessageApi,
   sendVoiceMessageApi,
@@ -59,9 +60,15 @@ export default function ChatDetail() {
   const { colors } = useTheme();
   const { refresh: refreshUnreadChats } = useChatNotifications();
 
-  const [messages, setMessages] = useState<Message[]>([]);
+  const initialCachedMessages = useMemo(
+    () => getCachedMessagesByChatId(chatId),
+    [chatId]
+  );
+  const [messages, setMessages] = useState<Message[]>(() =>
+    initialCachedMessages ? initialCachedMessages.slice().reverse() : []
+  );
   const [input, setInput] = useState(prefill || "");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCachedMessages);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [isOtherTyping, setIsOtherTyping] = useState(false);
   const [isOtherOnline, setIsOtherOnline] = useState(false);
@@ -93,7 +100,7 @@ export default function ChatDetail() {
     const fetchMessages = async () => {
       try {
         const [messagesData, userId] = await Promise.all([
-          getMessagesByChatId(chatId),
+          getMessagesByChatId(chatId, true),
           getCurrentUserId(),
         ]);
         currentUserIdRef.current = userId;
@@ -676,7 +683,11 @@ export default function ChatDetail() {
           </Pressable>
           <View style={styles.profileSection}>
             <View style={styles.headerAvatarWrapper}>
-              <Image source={{ uri: avatar }} style={styles.profileImage} />
+              <ExpoImage
+                source={{ uri: avatar }}
+                style={styles.profileImage}
+                cachePolicy="disk"
+              />
               {isOtherOnline && (
                 <View style={[styles.headerOnlineDot, { borderColor: colors.surface }]} />
               )}
