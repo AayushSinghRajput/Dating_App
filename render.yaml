@@ -56,7 +56,7 @@ services:
       - key: BACKEND_PUBLIC_URL
         value: https://soulmate-server-kx0e.onrender.com
       - key: ALLOWED_ORIGINS
-        value: https://soulmate-server-kx0e.onrender.com
+        value: https://soulmate-server-kx0e.onrender.com,https://dating-app-admin-panel-sigma.vercel.app
 
       # --- Referral / deep linking ---
       - key: APP_DEEP_LINK_SCHEME
