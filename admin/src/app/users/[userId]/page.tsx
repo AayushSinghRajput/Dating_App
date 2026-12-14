@@ -1036,7 +1036,10 @@ export default function UserDetailPage() {
                         className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/60 flex items-center justify-between text-xs"
                       >
                         <span className="font-semibold text-white">{c.name}</span>
-                        <a href={`tel:${c.phone}`} className="font-mono text-emerald-400 hover:text-emerald-300">
+                        <a
+                          href={`tel:${String(c.phone || "").replace(/[^+\d]/g, "")}`}
+                          className="font-mono text-emerald-400 hover:text-emerald-300"
+                        >
                           {c.phone}
                         </a>
                       </div>

@@ -191,7 +191,11 @@ export const getCurrentUserId = async (): Promise<string | null> => {
   const t = token || (await AsyncStorage.getItem("token"));
   if (!t) return null;
   try {
-    return JSON.parse(atob(t.split(".")[1])).id;
+    const payload = JSON.parse(atob(t.split(".")[1]));
+    if (payload.exp && payload.exp * 1000 < Date.now()) {
+      return null;
+    }
+    return payload.id ?? null;
   } catch {
     return null;
   }

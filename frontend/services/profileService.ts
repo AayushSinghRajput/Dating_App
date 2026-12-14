@@ -185,7 +185,9 @@ export const getAllProfiles = async (): Promise<DiscoveryProfile[]> => {
     if (!response.ok) {
       await handleAuthFailure(response);
       const errorText = await response.text();
-      console.error("Backend returned:", errorText);
+      if (__DEV__) {
+        console.error("Backend returned:", errorText);
+      }
       throw new Error("Failed to fetch profiles. Check backend logs.");
     }
     const data = await response.json();

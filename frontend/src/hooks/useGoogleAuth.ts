@@ -33,7 +33,7 @@ export function useGoogleAuth(acceptedTerms?: boolean) {
   );
 
   useEffect(() => {
-    if (request) {
+    if (request && __DEV__) {
       console.log("[GoogleAuth] Initialized redirectUri:", request.redirectUri);
     }
   }, [request]);
