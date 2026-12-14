@@ -41,6 +41,15 @@ const userSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
+    resetPasswordAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
     notificationPreferences: {
       like: { type: Boolean, default: true },
       super_like: { type: Boolean, default: true },
@@ -58,6 +67,11 @@ const userSchema = new mongoose.Schema(
     },
     emailVerificationExpires: {
       type: Date,
+      select: false,
+    },
+    emailVerificationAttempts: {
+      type: Number,
+      default: 0,
       select: false,
     },
     emergencyContacts: [

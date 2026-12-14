@@ -170,6 +170,12 @@ export const onAuthChange = (listener: AuthListener | null) => {
   authListener = listener;
 };
 
+type BeforeLogoutListener = () => Promise<void>;
+let beforeLogoutListener: BeforeLogoutListener | null = null;
+export const onBeforeLogout = (listener: BeforeLogoutListener | null) => {
+  beforeLogoutListener = listener;
+};
+
 export const initToken = async (): Promise<void> => {
   const storedToken = await AsyncStorage.getItem("token");
   if (storedToken) token = storedToken;
@@ -182,6 +188,11 @@ export const saveToken = async (newToken: string): Promise<void> => {
 };
 
 export const clearToken = async (): Promise<void> => {
+  try {
+    await beforeLogoutListener?.();
+  } catch {
+    // Never block logout cleanup if pre-logout hook fails
+  }
   token = null;
   await AsyncStorage.removeItem("token");
   authListener?.(false);

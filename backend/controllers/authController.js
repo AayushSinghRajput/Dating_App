@@ -6,7 +6,7 @@ import { checkDeviceBlacklist } from "../utils/deviceCheck.js";
 function getClientDeviceInfo(req) {
   const deviceId = (req.headers["x-device-id"] || req.body?.deviceId || "").toString().trim();
   const hardwareFingerprint = (req.headers["x-hardware-fingerprint"] || req.body?.hardwareFingerprint || "").toString().trim();
-  const ip = (req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || "").trim();
+  const ip = (req.ip || req.socket?.remoteAddress || "").trim();
   return { deviceId, hardwareFingerprint, ip };
 }
 
@@ -65,7 +65,7 @@ export const registerUser = async (req, res) => {
     username: user.username,
     email: user.email,
     isAdmin: Boolean(user.isAdmin),
-    token: generateToken(user._id),
+    token: generateToken(user._id, user.tokenVersion ?? 0),
   });
 };
 
@@ -124,7 +124,7 @@ export const loginUser = async (req, res) => {
         email: user.email,
         isAdmin: Boolean(user.isAdmin),
       },
-      token: generateToken(user._id),
+      token: generateToken(user._id, user.tokenVersion ?? 0),
     });
   }
   res.status(401).json({ message: "Invalid email or password" });
@@ -216,6 +216,6 @@ export const googleAuth = async (req, res) => {
     _id: user._id,
     username: user.username,
     email: user.email,
-    token: generateToken(user._id),
+    token: generateToken(user._id, user.tokenVersion ?? 0),
   });
 };

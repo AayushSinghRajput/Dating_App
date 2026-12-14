@@ -445,15 +445,27 @@ export default function VerificationPage() {
               </div>
 
               <div className="flex items-center gap-2">
-                <a
-                  href={previewImage.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
-                  title="Open original in new tab"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                </a>
+                {(() => {
+                  try {
+                    const parsed = new URL(previewImage.url);
+                    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+                      return (
+                        <a
+                          href={parsed.toString()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+                          title="Open original in new tab"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                        </a>
+                      );
+                    }
+                  } catch {
+                    // Ignore invalid URLs
+                  }
+                  return null;
+                })()}
                 <button
                   type="button"
                   onClick={() => setPreviewImage(null)}

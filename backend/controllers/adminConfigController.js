@@ -18,17 +18,36 @@ export const getAppConfig = async (req, res) => {
 // @route   PATCH /api/admin/config
 // @access  Private/Admin
 export const updateAppConfig = async (req, res) => {
+  const allowedFields = [
+    "freeDailySwipeLimit",
+    "premiumDailySwipeLimit",
+    "freeSuperLikesPerWeek",
+    "boostDurationMinutes",
+    "defaultDiscoveryRadiusKm",
+    "maxDiscoveryRadiusKm",
+    "matchExpirationDays",
+    "chatAudioNotesMaxSeconds",
+    "maintenanceMode",
+    "maintenanceNotice",
+  ];
+  const updates = {};
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      updates[field] = req.body[field];
+    }
+  }
+
   let config = await AppConfig.findOneAndUpdate(
     { key: "global_dating_config" },
-    { ...req.body, updatedBy: req.user._id },
-    { new: true, upsert: true }
+    { ...updates, updatedBy: req.user._id },
+    { new: true, upsert: true, runValidators: true }
   );
 
   await logAdminAction({
     adminId: req.user._id,
     action: "UPDATE_APP_CONFIG",
     targetType: "AppConfig",
-    details: req.body,
+    details: updates,
     req,
   });
 

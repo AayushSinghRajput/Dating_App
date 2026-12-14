@@ -18,9 +18,27 @@ function stripDangerousKeys(value) {
   return value;
 }
 
+function sanitizeInPlace(obj) {
+  if (!obj || typeof obj !== "object") return;
+  if (Array.isArray(obj)) {
+    for (const item of obj) sanitizeInPlace(item);
+    return;
+  }
+  for (const key of Object.keys(obj)) {
+    if (key.startsWith("$") || key.includes(".")) {
+      delete obj[key];
+    } else if (obj[key] && typeof obj[key] === "object") {
+      sanitizeInPlace(obj[key]);
+    }
+  }
+}
+
 export function sanitizeBody(req, res, next) {
   if (req.body && typeof req.body === "object") {
     req.body = stripDangerousKeys(req.body);
+  }
+  if (req.query && typeof req.query === "object") {
+    sanitizeInPlace(req.query);
   }
   next();
 }
