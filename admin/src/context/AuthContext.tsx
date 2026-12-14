@@ -28,11 +28,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
     if (typeof window !== "undefined") {
       localStorage.removeItem("adminToken");
       localStorage.removeItem("adminUser");
     }
+    await adminApi.logout();
     setToken(null);
     setUser(null);
     router.push("/login");
@@ -41,40 +42,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const savedToken = localStorage.getItem("adminToken");
-    const savedUser = localStorage.getItem("adminUser");
+    // Clean up any legacy client-stored token from pre-cookie sessions.
+    localStorage.removeItem("adminToken");
+    localStorage.removeItem("adminUser");
 
-    if (savedToken && savedUser) {
-      try {
-        setToken(savedToken);
-        const parsed = JSON.parse(savedUser);
-        setUser(parsed);
-
-        adminApi
-          .getMe()
-          .then((res) => {
-            if (res?.user) {
-              setUser(res.user);
-              localStorage.setItem("adminUser", JSON.stringify(res.user));
-            }
-          })
-          .catch(() => {
-            logout();
-          })
-          .finally(() => {
-            setIsLoading(false);
-          });
-      } catch {
-        logout();
-        setIsLoading(false);
-      }
-    } else {
+    if (pathname === "/login") {
       setIsLoading(false);
-      if (pathname !== "/login") {
-        router.push("/login");
-      }
+      return;
     }
-  }, [logout, pathname, router]);
+
+    adminApi
+      .getMe()
+      .then((res) => {
+        if (res?.user) {
+          setUser(res.user);
+        } else {
+          logout();
+        }
+      })
+      .catch(() => {
+        logout();
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  }, [logout, pathname]);
 
   const login = async (email: string, pass: string) => {
     const data = await adminApi.login(email, pass);
@@ -84,11 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email: data.user.email,
       isAdmin: data.user.isAdmin,
     };
-    if (typeof window !== "undefined") {
-      localStorage.setItem("adminToken", data.token);
-      localStorage.setItem("adminUser", JSON.stringify(adminUserData));
-    }
-    setToken(data.token);
+    setToken(null);
     setUser(adminUserData);
     router.push("/");
   };

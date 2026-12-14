@@ -1,5 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BASE_URL } from "./apiClient";
+import { BASE_URL, fetchWithTimeout, getToken } from "./apiClient";
 
 export interface PlanPerks {
   likesPerDay: number;
@@ -64,16 +63,16 @@ export interface PremiumStatus {
 }
 
 export const getActivePlans = async (): Promise<{ plans: SubscriptionPlan[]; tiers: PlanTier[] }> => {
-  const res = await fetch(`${BASE_URL}/api/plans/active`);
+  const res = await fetchWithTimeout(`${BASE_URL}/api/plans/active`);
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to load subscription plans");
   return { plans: data.plans || [], tiers: data.tiers || [] };
 };
 
 export const initiateEsewaPayment = async (planId = "pro_monthly"): Promise<{ formUrl: string }> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/payments/esewa/initiate`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/payments/esewa/initiate`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -87,9 +86,9 @@ export const initiateEsewaPayment = async (planId = "pro_monthly"): Promise<{ fo
 };
 
 export const initiateKhaltiPayment = async (planId = "pro_monthly"): Promise<{ paymentUrl: string }> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/payments/khalti/initiate`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/payments/khalti/initiate`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -103,9 +102,9 @@ export const initiateKhaltiPayment = async (planId = "pro_monthly"): Promise<{ p
 };
 
 export const getPremiumStatus = async (): Promise<PremiumStatus> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/premium/status`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/premium/status`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();
@@ -114,9 +113,9 @@ export const getPremiumStatus = async (): Promise<PremiumStatus> => {
 };
 
 export const activateBoost = async (): Promise<{ boostedUntil: string }> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/premium/boost`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/premium/boost`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
   });

@@ -1,6 +1,5 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
-import { BASE_URL, getCurrentUserId, handleAuthFailure } from "./apiClient";
+import { BASE_URL, getCurrentUserId, handleAuthFailure, getToken, fetchWithTimeout } from "./apiClient";
 
 export interface CallLogInfo {
   callType: "audio" | "video";
@@ -54,12 +53,12 @@ export interface Chat {
 
 //Get all chats
 export const getAllChats = async () => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated");
 
   try {
     // Call the API
-    const response = await fetch(`${BASE_URL}/api/chats`, {
+    const response = await fetchWithTimeout(`${BASE_URL}/api/chats`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -86,9 +85,9 @@ export const getAllChats = async () => {
 
 // Marks every unread message in a chat (from the other participant) as read.
 export const markChatRead = async (chatId: string): Promise<void> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated");
-  await fetch(`${BASE_URL}/api/chats/${chatId}/read`, {
+  await fetchWithTimeout(`${BASE_URL}/api/chats/${chatId}/read`, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -96,10 +95,10 @@ export const markChatRead = async (chatId: string): Promise<void> => {
 
 // Total unread messages across all chats — powers the Chat tab badge.
 export const getUnreadChatsCount = async (): Promise<number> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) return 0;
   try {
-    const res = await fetch(`${BASE_URL}/api/chats/unread-count`, {
+    const res = await fetchWithTimeout(`${BASE_URL}/api/chats/unread-count`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) {
@@ -117,9 +116,9 @@ export const getUnreadChatsCount = async (): Promise<number> => {
 export const createOrGetChat = async (
   receiverId: string
 ): Promise<{ _id: string }> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/chats`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/chats`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -134,9 +133,9 @@ export const createOrGetChat = async (
 
 //Get chatbyId
 export const getChatById = async (chatId: string): Promise<Chat> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/chats/${chatId}`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/chats/${chatId}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error("Failed to fetch chat");
@@ -146,12 +145,12 @@ export const getChatById = async (chatId: string): Promise<Chat> => {
 export const getMessagesByChatId = async (
   chatId: string
 ): Promise<Message[]> => {
-  const token = await AsyncStorage.getItem("token");
+  const token = await getToken();
   if (!token) throw new Error("User not authenticated");
 
   const currentUserId = await getCurrentUserId();
 
-  const res = await fetch(`${BASE_URL}/api/chats/${chatId}/messages`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/chats/${chatId}/messages`, {
     headers: { Authorization: `Bearer ${token}` },
   });
 
@@ -179,10 +178,10 @@ export const getMessagesByChatId = async (
 
 export const sendMessageApi = async (chatId: string, message: string) =>{
   try {
-    const token = await AsyncStorage.getItem("token");
+    const token = await getToken();
     if (!token) throw new Error("User not authenticated");
 
-    const res = await fetch(`${BASE_URL}/api/chats/message`, {
+    const res = await fetchWithTimeout(`${BASE_URL}/api/chats/message`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -205,10 +204,10 @@ export const sendVoiceMessageApi = async (
   fileUri: string,
   duration: number
 ): Promise<any> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
 
-  // Uses expo-file-system's native upload instead of fetch()+FormData: on
+  // Uses expo-file-system's native upload instead of fetchWithTimeout()+FormData: on
   // Android's New Architecture, fetch can't reliably read a local file://
   // URI into a multipart body and fails immediately with a generic
   // "Network request failed" before any request is even sent.
@@ -248,7 +247,7 @@ export const sendMediaMessageApi = async (
   fileUri: string,
   mimeType: string
 ): Promise<any> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
 
   let result: FileSystem.FileSystemUploadResult;
@@ -286,9 +285,9 @@ export const deleteMessageApi = async (
   messageId: string,
   mode: "me" | "everyone"
 ): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/chats/message/${messageId}`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/chats/message/${messageId}`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",

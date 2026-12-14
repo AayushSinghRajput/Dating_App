@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { StatusBar } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { initToken, onAuthChange, onBeforeLogout } from "../services/apiClient";
+import { getToken, initToken, onAuthChange, onBeforeLogout } from "../services/apiClient";
 import { clearIceServersCache } from "../services/callService";
 import Toast from "react-native-toast-message";
 import { CallProvider } from "../contexts/CallContext";
@@ -82,7 +82,7 @@ export default function RootLayout() {
   useEffect(() => {
     const checkLogin = async () => {
       await initToken(); // loads token into memory
-      const token = await AsyncStorage.getItem("token");
+      const token = await getToken();
       setIsLoggedIn(!!token);
     };
     checkLogin();

@@ -1,5 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BASE_URL, handleAuthFailure } from "./apiClient";
+import { BASE_URL, handleAuthFailure, getToken, fetchWithTimeout } from "./apiClient";
 
 export interface AppNotification {
   _id: string;
@@ -16,10 +15,10 @@ export interface AppNotification {
 }
 
 export const getNotifications = async (): Promise<AppNotification[]> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
   try {
-    const res = await fetch(`${BASE_URL}/api/notifications`, {
+    const res = await fetchWithTimeout(`${BASE_URL}/api/notifications`, {
       headers: { Authorization: `Bearer ${authToken}` },
     });
     const data = await res.json().catch(() => ({}));
@@ -35,10 +34,10 @@ export const getNotifications = async (): Promise<AppNotification[]> => {
 };
 
 export const getUnreadNotificationCount = async (): Promise<number> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) return 0;
   try {
-    const res = await fetch(`${BASE_URL}/api/notifications/unread-count`, {
+    const res = await fetchWithTimeout(`${BASE_URL}/api/notifications/unread-count`, {
       headers: { Authorization: `Bearer ${authToken}` },
     });
     if (!res.ok) {
@@ -53,18 +52,18 @@ export const getUnreadNotificationCount = async (): Promise<number> => {
 };
 
 export const markNotificationRead = async (id: string): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  await fetch(`${BASE_URL}/api/notifications/${id}/read`, {
+  await fetchWithTimeout(`${BASE_URL}/api/notifications/${id}/read`, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${authToken}` },
   });
 };
 
 export const markAllNotificationsRead = async (): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  await fetch(`${BASE_URL}/api/notifications/read-all`, {
+  await fetchWithTimeout(`${BASE_URL}/api/notifications/read-all`, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${authToken}` },
   });
@@ -79,9 +78,9 @@ export interface NotificationPreferences {
 }
 
 export const getNotificationPreferences = async (): Promise<NotificationPreferences> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/notifications/preferences`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/notifications/preferences`, {
     headers: { Authorization: `Bearer ${authToken}` },
   });
   const data = await res.json();
@@ -92,9 +91,9 @@ export const getNotificationPreferences = async (): Promise<NotificationPreferen
 export const updateNotificationPreferences = async (
   updates: Partial<NotificationPreferences>
 ): Promise<NotificationPreferences> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/notifications/preferences`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/notifications/preferences`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -108,10 +107,10 @@ export const updateNotificationPreferences = async (
 };
 
 export const registerPushTokenApi = async (pushToken: string): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) return;
   try {
-    await fetch(`${BASE_URL}/api/notifications/push-token`, {
+    await fetchWithTimeout(`${BASE_URL}/api/notifications/push-token`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -125,10 +124,10 @@ export const registerPushTokenApi = async (pushToken: string): Promise<void> => 
 };
 
 export const removePushTokenApi = async (pushToken: string): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) return;
   try {
-    await fetch(`${BASE_URL}/api/notifications/push-token`, {
+    await fetchWithTimeout(`${BASE_URL}/api/notifications/push-token`, {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",

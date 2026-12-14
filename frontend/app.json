@@ -89,7 +89,9 @@
         {
           "locationWhenInUsePermission": "Soulmate needs your location to let you share it for safety when meeting a match in person."
         }
-      ]
+      ],
+      "expo-secure-store",
+      "./plugins/withTlsPinning"
     ],
     "experiments": {
       "typedRoutes": true,
