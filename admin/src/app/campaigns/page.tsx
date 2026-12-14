@@ -535,8 +535,13 @@ export default function CampaignsPage() {
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-emerald-400 font-mono focus:outline-none focus:border-rose-500 leading-relaxed"
                     />
                   ) : (
-                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 min-h-[280px] max-h-[360px] overflow-y-auto">
-                      <div dangerouslySetInnerHTML={{ __html: contentHtml }} />
+                    <div className="bg-slate-950 border border-slate-800 rounded-xl p-2 min-h-[280px] max-h-[360px] overflow-hidden">
+                      <iframe
+                        sandbox=""
+                        title="Campaign draft preview"
+                        srcDoc={contentHtml}
+                        className="w-full h-[320px] border-0 rounded-lg bg-white"
+                      />
                     </div>
                   )}
                 </div>
@@ -583,8 +588,13 @@ export default function CampaignsPage() {
                 </button>
               </div>
 
-              <div className="p-6 overflow-y-auto flex-1 bg-slate-950">
-                <div dangerouslySetInnerHTML={{ __html: previewModalCampaign.contentHtml }} />
+              <div className="p-4 overflow-y-auto flex-1 bg-slate-950">
+                <iframe
+                  sandbox=""
+                  title="Campaign preview"
+                  srcDoc={previewModalCampaign.contentHtml}
+                  className="w-full h-[420px] border-0 rounded-lg bg-white"
+                />
               </div>
             </div>
           </div>

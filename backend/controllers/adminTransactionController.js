@@ -1,6 +1,7 @@
 import Transaction from "../models/transactionModel.js";
 import User from "../models/userModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // @desc    List all payments with optional provider/status filtering and aggregate revenue
 // @route   GET /api/admin/transactions?provider=&status=&page=
@@ -15,17 +16,18 @@ export const listTransactions = async (req, res) => {
   if (status) filter.status = status;
 
   if (search.trim()) {
+    const safeSearch = escapeRegex(search.trim());
     const matchingUsers = await User.find({
       $or: [
-        { username: { $regex: search.trim(), $options: "i" } },
-        { email: { $regex: search.trim(), $options: "i" } },
+        { username: { $regex: safeSearch, $options: "i" } },
+        { email: { $regex: safeSearch, $options: "i" } },
       ],
     }).select("_id");
     const userIds = matchingUsers.map((u) => u._id);
 
     filter.$or = [
-      { transactionId: { $regex: search.trim(), $options: "i" } },
-      { productId: { $regex: search.trim(), $options: "i" } },
+      { transactionId: { $regex: safeSearch, $options: "i" } },
+      { productId: { $regex: safeSearch, $options: "i" } },
       { user: { $in: userIds } },
     ];
   }

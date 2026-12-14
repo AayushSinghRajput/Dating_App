@@ -2,6 +2,7 @@ import Profile from "../models/profileModel.js";
 import User from "../models/userModel.js";
 import { sendNotification } from "../utils/notify.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // @desc    List profiles with verification photos or status
 // @route   GET /api/admin/verifications?status=all|verified|unverified
@@ -22,16 +23,17 @@ export const listVerifications = async (req, res) => {
   }
 
   if (search.trim()) {
+    const safeSearch = escapeRegex(search.trim());
     const matchingUsers = await User.find({
       $or: [
-        { username: { $regex: search.trim(), $options: "i" } },
-        { email: { $regex: search.trim(), $options: "i" } },
+        { username: { $regex: safeSearch, $options: "i" } },
+        { email: { $regex: safeSearch, $options: "i" } },
       ],
     }).select("_id");
     const userIds = matchingUsers.map((u) => u._id);
 
     filter.$or = [
-      { name: { $regex: search.trim(), $options: "i" } },
+      { name: { $regex: safeSearch, $options: "i" } },
       { user: { $in: userIds } },
     ];
   }

@@ -12,6 +12,11 @@ export const removePhoto = async (req, res) => {
   const profile = await Profile.findOne({ user: userId });
   if (!profile) return res.status(404).json({ message: "Profile not found" });
 
+  const ownsPhoto = profile.photos.includes(url) || profile.profileImage === url;
+  if (!ownsPhoto) {
+    return res.status(404).json({ message: "Photo not found on your profile" });
+  }
+
   profile.photos = profile.photos.filter((p) => p !== url);
   profile.profileImage = profile.photos[0] || "";
   await profile.save();

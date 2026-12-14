@@ -61,17 +61,24 @@ app.use(
   }),
 );
 app.use(compression());
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  const allowed = process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean)
+    : ["http://localhost:3000", "http://localhost:8081", "http://localhost:5000"];
+  if (allowed.includes("*") || allowed.includes(origin)) {
+    return true;
+  }
+  return process.env.NODE_ENV !== "production";
+};
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-      const allowed = process.env.ALLOWED_ORIGINS
-        ? process.env.ALLOWED_ORIGINS.split(",").map((o) => o.trim())
-        : ["http://localhost:3000", "http://localhost:8081", "http://localhost:5000"];
-      if (allowed.includes("*") || allowed.includes(origin)) {
+      if (isAllowedOrigin(origin)) {
         return callback(null, true);
       }
-      return callback(null, true); // Permissive in development
+      return callback(new Error("Not allowed by CORS"));
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
@@ -128,7 +135,17 @@ app.use(async (req, res, next) => {
 
 //HTTP server + socket.io
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: "*" } });
+const io = new Server(server, {
+  cors: {
+    origin: (origin, callback) => {
+      if (isAllowedOrigin(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  },
+});
 app.set("io", io);
 setupSocket(io);
 

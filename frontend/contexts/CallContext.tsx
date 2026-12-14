@@ -474,7 +474,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
           const fromAvatar = params.get("fromAvatar") || "";
           const callType = (params.get("callType") as CallType) || "audio";
           const chatId = params.get("chatId") || "";
-          const callAction = params.get("callAction");
 
           if (!incomingCallId) {
             console.warn("[CallContext] Deep link incoming_call missing callId, ignoring");
@@ -488,18 +487,13 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
             return;
           }
 
-          if (processedCallIdsRef.current.has(incomingCallId) && !callAction && callStatusRef.current !== "idle") {
+          if (processedCallIdsRef.current.has(incomingCallId) && callStatusRef.current !== "idle") {
             console.log("[CallContext] Deep link already processed, skipping replay:", incomingCallId);
             return;
           }
           processedCallIdsRef.current.add(incomingCallId);
 
           if (callStatusRef.current === "incoming-ringing" && callIdRef.current === incomingCallId) {
-            if (callAction === "accept") {
-              setTimeout(() => {
-                acceptCallRef.current?.();
-              }, 300);
-            }
             return;
           }
 
@@ -526,12 +520,6 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
               });
             }
           });
-
-          if (callAction === "accept") {
-            setTimeout(() => {
-              acceptCallRef.current?.();
-            }, 350);
-          }
         }
       } catch (err) {
         console.warn("[CallContext] Error parsing call deep link:", err);

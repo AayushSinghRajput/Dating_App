@@ -2,6 +2,7 @@ import DeviceBlacklist from "../models/deviceBlacklistModel.js";
 import User from "../models/userModel.js";
 import Profile from "../models/profileModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // @desc    List all banned devices, hardware fingerprints, and IPs
 // @route   GET /api/admin/devices
@@ -14,11 +15,12 @@ export const listBannedDevices = async (req, res) => {
 
     const query = {};
     if (search.trim()) {
+      const safeSearch = escapeRegex(search.trim());
       query.$or = [
-        { deviceId: { $regex: search.trim(), $options: "i" } },
-        { hardwareFingerprint: { $regex: search.trim(), $options: "i" } },
-        { ipAddress: { $regex: search.trim(), $options: "i" } },
-        { reason: { $regex: search.trim(), $options: "i" } },
+        { deviceId: { $regex: safeSearch, $options: "i" } },
+        { hardwareFingerprint: { $regex: safeSearch, $options: "i" } },
+        { ipAddress: { $regex: safeSearch, $options: "i" } },
+        { reason: { $regex: safeSearch, $options: "i" } },
       ];
     }
 

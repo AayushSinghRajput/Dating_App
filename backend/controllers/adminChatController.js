@@ -2,6 +2,7 @@ import Message from "../models/messageModel.js";
 import Chat from "../models/chatModel.js";
 import Profile from "../models/profileModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 const PAGE_SIZE = 30;
 
@@ -17,7 +18,7 @@ export const listMessages = async (req, res) => {
   if (type) filter.type = type;
 
   if (search.trim()) {
-    filter.text = { $regex: search.trim(), $options: "i" };
+    filter.text = { $regex: escapeRegex(search.trim()), $options: "i" };
   }
 
   const [messages, total] = await Promise.all([

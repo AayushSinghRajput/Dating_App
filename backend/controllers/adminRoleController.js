@@ -67,6 +67,11 @@ export const assignAdminRole = async (req, res) => {
 export const promoteToAdmin = async (req, res) => {
   const { emailOrUsername, role = "support" } = req.body;
 
+  const validRoles = ["superadmin", "moderator", "analyst", "support"];
+  if (!validRoles.includes(role)) {
+    return res.status(400).json({ message: `Invalid role. Allowed: ${validRoles.join(", ")}` });
+  }
+
   if (!emailOrUsername) {
     return res.status(400).json({ message: "Email or username is required" });
   }
