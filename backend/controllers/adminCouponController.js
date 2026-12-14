@@ -63,8 +63,26 @@ export const createCoupon = async (req, res) => {
 // @access  Private/Admin
 export const updateCoupon = async (req, res) => {
   const { id } = req.params;
+  const allowedFields = [
+    "code",
+    "discountType",
+    "discountValue",
+    "applicableTiers",
+    "maxRedemptions",
+    "expiresAt",
+    "active",
+  ];
+  const updates = {};
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      updates[field] = req.body[field];
+    }
+  }
+  if (typeof updates.code === "string") {
+    updates.code = updates.code.trim().toUpperCase();
+  }
 
-  const coupon = await Coupon.findByIdAndUpdate(id, req.body, { new: true });
+  const coupon = await Coupon.findByIdAndUpdate(id, updates, { new: true, runValidators: true });
   if (!coupon) return res.status(404).json({ message: "Coupon not found" });
 
   await logAdminAction({

@@ -23,7 +23,7 @@ const storage = new CloudinaryStorage({
   },
 });
 
-const upload = multer({ storage });
+const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
 
 const audioStorage = new CloudinaryStorage({
   cloudinary,
@@ -37,7 +37,7 @@ const audioStorage = new CloudinaryStorage({
   },
 });
 
-export const uploadAudio = multer({ storage: audioStorage });
+export const uploadAudio = multer({ storage: audioStorage, limits: { fileSize: 25 * 1024 * 1024 } });
 
 const chatMediaStorage = new CloudinaryStorage({
   cloudinary,
@@ -51,7 +51,7 @@ const chatMediaStorage = new CloudinaryStorage({
   },
 });
 
-export const uploadChatMedia = multer({ storage: chatMediaStorage });
+export const uploadChatMedia = multer({ storage: chatMediaStorage, limits: { fileSize: 25 * 1024 * 1024 } });
 
 const verificationStorage = new CloudinaryStorage({
   cloudinary,
@@ -61,6 +61,6 @@ const verificationStorage = new CloudinaryStorage({
   },
 });
 
-export const uploadVerificationSelfie = multer({ storage: verificationStorage });
+export const uploadVerificationSelfie = multer({ storage: verificationStorage, limits: { fileSize: 10 * 1024 * 1024 } });
 
 export default upload;

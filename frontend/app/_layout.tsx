@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { StatusBar } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { initToken, onAuthChange } from "../services/apiClient";
+import { initToken, onAuthChange, onBeforeLogout } from "../services/apiClient";
+import { clearIceServersCache } from "../services/callService";
 import Toast from "react-native-toast-message";
 import { CallProvider } from "../contexts/CallContext";
 import { NotificationProvider } from "../contexts/NotificationContext";
@@ -90,16 +91,23 @@ export default function RootLayout() {
     // (login, logout, ban-triggered logout, etc.), not just the cold-start
     // check above — otherwise this state can go stale while the app
     // navigates around it.
+    onBeforeLogout(async () => {
+      await unregisterPushNotificationsAsync();
+    });
+
     onAuthChange((loggedIn) => {
       setIsLoggedIn(loggedIn);
       if (!loggedIn) {
-        unregisterPushNotificationsAsync();
+        clearIceServersCache();
         disconnectSocket();
       } else {
         connectSocket(true);
       }
     });
-    return () => onAuthChange(null);
+    return () => {
+      onBeforeLogout(null);
+      onAuthChange(null);
+    };
   }, []);
 
   if (isLoggedIn === null) {

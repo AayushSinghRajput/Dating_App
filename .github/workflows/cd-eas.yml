@@ -1,5 +1,8 @@
 name: Frontend EAS Build
 
+permissions:
+  contents: read
+
 on:
   push:
     tags:

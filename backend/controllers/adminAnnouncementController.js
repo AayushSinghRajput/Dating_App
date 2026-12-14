@@ -64,8 +64,29 @@ export const createAnnouncement = async (req, res) => {
 // @access  Private/Admin
 export const updateAnnouncement = async (req, res) => {
   const { id } = req.params;
+  const allowedFields = [
+    "title",
+    "message",
+    "type",
+    "targetSegment",
+    "ctaText",
+    "ctaLink",
+    "active",
+    "priority",
+    "startDate",
+    "endDate",
+  ];
+  const updates = {};
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      updates[field] = req.body[field];
+    }
+  }
 
-  const announcement = await Announcement.findByIdAndUpdate(id, req.body, { new: true });
+  const announcement = await Announcement.findByIdAndUpdate(id, updates, {
+    new: true,
+    runValidators: true,
+  });
   if (!announcement) return res.status(404).json({ message: "Announcement not found" });
 
   await logAdminAction({

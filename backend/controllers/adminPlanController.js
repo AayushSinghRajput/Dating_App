@@ -211,7 +211,27 @@ export const createPlan = async (req, res) => {
 // @access  Private/Admin
 export const updatePlan = async (req, res) => {
   const { id } = req.params;
-  const updates = { ...req.body };
+  const allowedFields = [
+    "name",
+    "tier",
+    "billingInterval",
+    "durationDays",
+    "price",
+    "currency",
+    "discountPercentage",
+    "description",
+    "perks",
+    "features",
+    "active",
+    "isPopular",
+    "sortOrder",
+  ];
+  const updates = {};
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      updates[field] = req.body[field];
+    }
+  }
 
   if (updates.tier) {
     const normalizedTier = String(updates.tier).trim().toLowerCase();

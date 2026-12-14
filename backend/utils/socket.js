@@ -169,12 +169,22 @@ export const endActiveCall = async (io, callId, optionalToUserId) => {
 
 const setupSocket = (io) => {
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth?.token;
       if (!token) return next(new Error("Unauthorized"));
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      socket.userId = decoded.id ? decoded.id.toString() : null;
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+      if (!decoded?.id) return next(new Error("Unauthorized"));
+
+      const user = await User.findById(decoded.id).select("banned frozen tokenVersion").lean();
+      if (!user || user.banned || user.frozen) {
+        return next(new Error("Unauthorized"));
+      }
+      if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+        return next(new Error("Unauthorized"));
+      }
+
+      socket.userId = decoded.id.toString();
       next();
     } catch (error) {
       next(new Error("Unauthorized"));
