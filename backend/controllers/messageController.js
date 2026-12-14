@@ -110,6 +110,12 @@ async function assertCanMessage(chatId, senderId) {
     err.status = 404;
     throw err;
   }
+  const isParticipant = chat.participants.some((p) => p.toString() === senderId.toString());
+  if (!isParticipant) {
+    const err = new Error("You are not a participant in this chat.");
+    err.status = 403;
+    throw err;
+  }
   const otherParticipant = chat.participants.find((p) => p.toString() !== senderId);
   if (otherParticipant && (await isBlockedEitherWay(senderId, otherParticipant))) {
     const err = new Error("You can't message this user.");
@@ -245,6 +251,14 @@ export const getMessages = async (req, res) => {
   const userId = req.user.id;
   if (!chatId) {
     return res.status(400).json({ message: "Chat ID is required." });
+  }
+
+  const chat = await Chat.findById(chatId).select("participants").lean();
+  if (!chat) {
+    return res.status(404).json({ message: "Chat not found." });
+  }
+  if (!chat.participants.some((p) => p.toString() === userId.toString())) {
+    return res.status(403).json({ message: "You are not a participant in this chat." });
   }
 
   const filter = { chat: chatId, deletedFor: { $ne: userId } };

@@ -63,7 +63,10 @@ export const getIceServers = async (): Promise<IceServerConfig[]> => {
 export const getCallOfferApi = async (callId: string): Promise<any | null> => {
   if (!callId) return null;
   try {
-    const res = await fetch(`${BASE_URL}/api/calls/${callId}/offer`);
+    const authToken = await AsyncStorage.getItem("token");
+    const headers: Record<string, string> = {};
+    if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+    const res = await fetch(`${BASE_URL}/api/calls/${callId}/offer`, { headers });
     if (res.ok) {
       const data = await res.json();
       return data?.offer || null;
@@ -85,9 +88,12 @@ export const answerCallApi = async (
 ): Promise<boolean> => {
   if (!callId || !answer) return false;
   try {
+    const authToken = await AsyncStorage.getItem("token");
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
     const res = await fetch(`${BASE_URL}/api/calls/answer`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({ callId, toUserId, answer }),
     });
     return res.ok;
@@ -104,11 +110,12 @@ export const answerCallApi = async (
 export const rejectCallApi = async (callId: string, toUserId?: string): Promise<boolean> => {
   if (!callId && !toUserId) return false;
   try {
+    const authToken = await AsyncStorage.getItem("token");
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
     const res = await fetch(`${BASE_URL}/api/calls/reject`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify({ callId, toUserId }),
     });
     return res.ok;
@@ -125,11 +132,12 @@ export const rejectCallApi = async (callId: string, toUserId?: string): Promise<
 export const endCallApi = async (callId: string, toUserId?: string): Promise<boolean> => {
   if (!callId && !toUserId) return false;
   try {
+    const authToken = await AsyncStorage.getItem("token");
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
     const res = await fetch(`${BASE_URL}/api/calls/end`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify({ callId, toUserId }),
     });
     return res.ok;
