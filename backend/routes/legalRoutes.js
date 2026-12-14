@@ -4,6 +4,15 @@ import { fileURLToPath } from "url";
 import User from "../models/userModel.js";
 import DeletionRequest from "../models/deletionRequestModel.js";
 import { sendEmail } from "../utils/email.js";
+import { authLimiter } from "../middleware/rateLimiters.js";
+
+const escapeHtml = (str) =>
+  String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,7 +42,7 @@ router.get("/delete-account", (req, res) => {
 });
 
 // Google Play / App Store public data deletion request handler
-router.post("/api/legal/request-deletion", async (req, res) => {
+router.post("/api/legal/request-deletion", authLimiter, async (req, res) => {
   try {
     const { email, reason, details } = req.body;
     if (!email || !email.includes("@")) {
@@ -69,7 +78,7 @@ router.post("/api/legal/request-deletion", async (req, res) => {
               Soulmate Safety Team
             </div>
             <h2 style="color: #111827; font-size: 20px; margin-bottom: 12px;">Account & Data Deletion Request</h2>
-            <p>Hello <strong>${user.username}</strong>,</p>
+            <p>Hello <strong>${escapeHtml(user.username)}</strong>,</p>
             <p>We have received your web request to permanently delete your Soulmate account and all associated personal data (profile, photos, chat history, and matches).</p>
             <p style="background: #f3f4f6; padding: 12px 16px; border-radius: 6px; font-size: 14px; color: #4b5563;">
               <strong>Retention & Deletion Timeline:</strong> In compliance with Google Play and Apple App Store data policies, verified requests are processed within <strong>24 to 48 hours</strong>.

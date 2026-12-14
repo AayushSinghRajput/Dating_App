@@ -46,7 +46,7 @@ export const toggleFavorite = async (req, res) => {
 // @route   GET /api/profile/favorites
 // @access  Private
 export const getFavorites = async (req, res) => {
-  const profile = await Profile.findOne({ user: req.user.id }).populate("favorites", "username email");
+  const profile = await Profile.findOne({ user: req.user.id }).populate("favorites", "username");
   if (!profile) return res.status(404).json({ message: "Profile not found for this user." });
   res.json({ favorites: profile.favorites });
 };

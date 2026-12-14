@@ -300,14 +300,16 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       setTimeout(dismissPushNotifications, 600);
       setTimeout(dismissPushNotifications, 1500);
 
-      console.log(
-        "[CallContext] Incoming call received! AppState:",
-        AppState.currentState,
-        "caller:",
-        fromName,
-        "callId:",
-        callId
-      );
+      if (__DEV__) {
+        console.log(
+          "[CallContext] Incoming call received! AppState:",
+          AppState.currentState,
+          "caller:",
+          fromName,
+          "callId:",
+          callId
+        );
+      }
     },
     []
   );
@@ -339,7 +341,9 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       const actionId = response?.actionIdentifier;
       if (actionId === "decline") {
         const toUserId = data.fromUserId || "";
-        console.log("[CallContext] Notification decline pressed:", { toUserId, callId });
+        if (__DEV__) {
+          console.log("[CallContext] Notification decline pressed:", { toUserId, callId });
+        }
         socket.emit("rejectCall", { toUserId, callId });
         if (callId) {
           rejectCallApi(callId, toUserId).catch(() => {});
@@ -412,7 +416,9 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       notificationReceivedSub = Notifications.addNotificationReceivedListener((notification: any) => {
         const data = notification?.request?.content?.data;
         if (data?.type === "incoming_call") {
-          console.log("[CallContext] Incoming call push notification received:", data);
+          if (__DEV__) {
+            console.log("[CallContext] Incoming call push notification received:", data);
+          }
           const notifId = notification?.request?.identifier;
           if (notifId && Notifications?.dismissNotificationAsync) {
             Notifications.dismissNotificationAsync(notifId).catch(() => {});
@@ -450,7 +456,9 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         if (params.get("type") === "call_rejected" || params.get("type") === "call_ended") {
           const rejectedCallId = params.get("callId") || callIdRef.current || "";
           const toUserId = params.get("fromUserId") || remoteUserRef.current?.userId || "";
-          console.log("[CallContext] Deep link received call rejection:", { rejectedCallId, toUserId });
+          if (__DEV__) {
+            console.log("[CallContext] Deep link received call rejection:", { rejectedCallId, toUserId });
+          }
           if (toUserId || rejectedCallId) {
             socket.emit("rejectCall", { toUserId, callId: rejectedCallId });
             rejectCallApi(rejectedCallId, toUserId).catch(() => {});
