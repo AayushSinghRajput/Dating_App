@@ -1,5 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BASE_URL } from "./apiClient";
+import { BASE_URL, fetchWithTimeout, getToken } from "./apiClient";
 
 export interface EmergencyContact {
   name: string;
@@ -7,9 +6,9 @@ export interface EmergencyContact {
 }
 
 export const getEmergencyContacts = async (): Promise<EmergencyContact[]> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/safety/emergency-contacts`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/safety/emergency-contacts`, {
     headers: { Authorization: `Bearer ${authToken}` },
   });
   const data = await res.json();
@@ -20,9 +19,9 @@ export const getEmergencyContacts = async (): Promise<EmergencyContact[]> => {
 export const updateEmergencyContacts = async (
   contacts: EmergencyContact[]
 ): Promise<EmergencyContact[]> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/safety/emergency-contacts`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/safety/emergency-contacts`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",

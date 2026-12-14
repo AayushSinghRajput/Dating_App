@@ -1,5 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { BASE_URL, fetchWithTimeout, getHeaders, parseJsonResponse, saveToken, clearToken } from "./apiClient";
+import { BASE_URL, fetchWithTimeout, getHeaders, parseJsonResponse, saveToken, clearToken, getToken } from "./apiClient";
 
 export interface UserProfile {
   _id: string;
@@ -11,6 +10,7 @@ export interface UserProfile {
 
 export interface AuthResponse {
   token?: string;
+  refreshToken?: string;
   message?: string;
   user?: UserProfile;
 }
@@ -30,7 +30,7 @@ export const login = async (
     const data = await parseJsonResponse<AuthResponse>(res);
     if (!res.ok) throw new Error(data.message || "Login failed.");
 
-    if (data.token) await saveToken(data.token);
+    if (data.token) await saveToken(data.token, data.refreshToken);
     return data;
   } catch (error: any) {
     // Surface the real error message regardless of error type
@@ -61,7 +61,7 @@ export const googleSignIn = async (
   idToken: string,
   acceptedTerms?: boolean
 ): Promise<AuthResponse> => {
-  const res = await fetch(`${BASE_URL}/api/auth/google`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/auth/google`, {
     method: "POST",
     headers: getHeaders(),
     body: JSON.stringify({ idToken, acceptedTerms }),
@@ -72,7 +72,7 @@ export const googleSignIn = async (
     error.requiresSignup = data.requiresSignup;
     throw error;
   }
-  if (data.token) await saveToken(data.token);
+  if (data.token) await saveToken(data.token, data.refreshToken);
   return data;
 };
 
@@ -85,7 +85,7 @@ export const register = async (
   referralCode?: string
 ): Promise<AuthResponse> => {
   try {
-    const res = await fetch(`${BASE_URL}/api/auth/register`, {
+    const res = await fetchWithTimeout(`${BASE_URL}/api/auth/register`, {
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify({ username, email, password, acceptedTerms, referralCode }),
@@ -94,7 +94,7 @@ export const register = async (
     const data = await parseJsonResponse<AuthResponse>(res);
     if (!res.ok) throw new Error(data.message || "Registration failed.");
 
-    if (data.token) await saveToken(data.token);
+    if (data.token) await saveToken(data.token, data.refreshToken);
     return data;
   } catch (error: any) {
     if (error.name === "TypeError")
@@ -105,7 +105,7 @@ export const register = async (
 
 // 🔹 Forgot password: request a reset code by email
 export const forgotPassword = async (email: string): Promise<void> => {
-  const res = await fetch(`${BASE_URL}/api/auth/forgot-password`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/auth/forgot-password`, {
     method: "POST",
     headers: getHeaders(),
     body: JSON.stringify({ email }),
@@ -120,7 +120,7 @@ export const resetPassword = async (
   code: string,
   newPassword: string
 ): Promise<void> => {
-  const res = await fetch(`${BASE_URL}/api/auth/reset-password`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/auth/reset-password`, {
     method: "POST",
     headers: getHeaders(),
     body: JSON.stringify({ email, code, newPassword }),
@@ -133,9 +133,9 @@ export const changePassword = async (
   currentPassword: string,
   newPassword: string
 ): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/auth/change-password`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/auth/change-password`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -156,9 +156,9 @@ export interface CurrentUserInfo {
 }
 
 export const getMe = async (): Promise<CurrentUserInfo> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/auth/me`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/auth/me`, {
     headers: { Authorization: `Bearer ${authToken}` },
   });
   const data = await parseJsonResponse(res);
@@ -167,9 +167,9 @@ export const getMe = async (): Promise<CurrentUserInfo> => {
 };
 
 export const sendVerificationEmail = async (): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/auth/send-verification-email`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/auth/send-verification-email`, {
     method: "POST",
     headers: { Authorization: `Bearer ${authToken}` },
   });
@@ -178,9 +178,9 @@ export const sendVerificationEmail = async (): Promise<void> => {
 };
 
 export const verifyEmail = async (code: string): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/auth/verify-email`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/auth/verify-email`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -196,9 +196,9 @@ export const changeEmail = async (
   newEmail: string,
   password: string
 ): Promise<{ email: string }> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/auth/change-email`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/auth/change-email`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -212,9 +212,9 @@ export const changeEmail = async (
 };
 
 export const deleteAccount = async (password?: string): Promise<void> => {
-  const authToken = await AsyncStorage.getItem("token");
+  const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
-  const res = await fetch(`${BASE_URL}/api/auth/account`, {
+  const res = await fetchWithTimeout(`${BASE_URL}/api/auth/account`, {
     method: "DELETE",
     headers: {
       "Content-Type": "application/json",

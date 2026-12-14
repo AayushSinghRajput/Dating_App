@@ -59,9 +59,7 @@ export const setPrimaryPhoto = async (req, res) => {
   });
 };
 
-// @desc    Submit a verification selfie. This is a self-attestation flow (no
-// third-party face-matching service is configured), so submitting a valid
-// photo immediately marks the profile as verified.
+// @desc    Submit a verification selfie for admin review.
 // @route   POST /api/profile/verify
 // @access  Private
 export const verifyProfilePhoto = async (req, res) => {
@@ -71,10 +69,13 @@ export const verifyProfilePhoto = async (req, res) => {
 
   const profile = await Profile.findOneAndUpdate(
     { user: req.user.id },
-    { verified: true, verificationPhoto: req.file.path },
+    { verified: false, verificationPhoto: req.file.path },
     { new: true }
   );
   if (!profile) return res.status(404).json({ message: "Profile not found" });
 
-  res.status(200).json({ message: "Profile verified", verified: profile.verified });
+  res.status(200).json({
+    message: "Verification selfie submitted for review",
+    verified: profile.verified,
+  });
 };

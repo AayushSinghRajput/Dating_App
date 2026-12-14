@@ -1,10 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import Toast from "react-native-toast-message";
 import { socket, connectSocket } from "../utils/socket";
 import { getActiveChatId } from "@/src/utils/activeChat";
 import { getUnreadChatsCount } from "@/services/chatService";
+import { getToken } from "@/services/apiClient";
 
 interface ChatNotificationContextValue {
   unreadChatsCount: number;
@@ -19,7 +19,7 @@ export function ChatNotificationProvider({ children }: { children: React.ReactNo
 
   const refresh = useCallback(async () => {
     try {
-      const token = await AsyncStorage.getItem("token");
+      const token = await getToken();
       if (!token) {
         setUnreadChatsCount(0);
         return;
