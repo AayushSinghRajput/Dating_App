@@ -2,6 +2,7 @@ import Report from "../models/reportModel.js";
 import User from "../models/userModel.js";
 import { notifyBannedUser } from "../utils/notify.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // @desc    List reports, newest first with server-side pagination, search & status filter
 // @route   GET /api/admin/reports?status=open&search=&page=
@@ -17,16 +18,17 @@ export const listReports = async (req, res) => {
   }
 
   if (search.trim()) {
+    const safeSearch = escapeRegex(search.trim());
     const matchingUsers = await User.find({
       $or: [
-        { username: { $regex: search.trim(), $options: "i" } },
-        { email: { $regex: search.trim(), $options: "i" } },
+        { username: { $regex: safeSearch, $options: "i" } },
+        { email: { $regex: safeSearch, $options: "i" } },
       ],
     }).select("_id");
     const userIds = matchingUsers.map((u) => u._id);
 
     filter.$or = [
-      { reason: { $regex: search.trim(), $options: "i" } },
+      { reason: { $regex: safeSearch, $options: "i" } },
       { reporter: { $in: userIds } },
       { reportedUser: { $in: userIds } },
     ];

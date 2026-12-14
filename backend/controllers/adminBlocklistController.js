@@ -1,5 +1,6 @@
 import Blocklist from "../models/blocklistModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // @desc    List blocklisted phrases with category filter & search
 // @route   GET /api/admin/blocklist?category=&search=&page=
@@ -14,7 +15,7 @@ export const listBlocklist = async (req, res) => {
     filter.category = category;
   }
   if (search.trim()) {
-    filter.phrase = { $regex: search.trim(), $options: "i" };
+    filter.phrase = { $regex: escapeRegex(search.trim()), $options: "i" };
   }
 
   const [phrases, total, categoryCountsRaw] = await Promise.all([

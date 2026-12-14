@@ -11,3 +11,8 @@ yarn.lock
 .DS_Store
 .idea/
 *.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key

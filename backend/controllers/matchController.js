@@ -2,6 +2,7 @@ import Profile from "../models/profileModel.js";
 import Chat from "../models/chatModel.js";
 import Message from "../models/messageModel.js";
 import { logEvent } from "../services/recommendation/eventLogger.js";
+import { getUserPlanEntitlements } from "../utils/premium.js";
 
 /**
  * Unmatch a user
@@ -64,6 +65,14 @@ export const unmatchProfile = async (req, res) => {
  */
 export const getLikedByProfiles = async (req, res) => {
   const currentUserId = req.user.id;
+  const entitlements = await getUserPlanEntitlements(currentUserId);
+  if (!entitlements.perks.seeWhoLikedYou) {
+    return res.status(403).json({
+      message: "Upgrade to Pro to see who liked you.",
+      requiresUpgrade: true,
+    });
+  }
+
   const currentProfile = await Profile.findOne({ user: currentUserId });
 
   if (!currentProfile) return res.status(404).json({ message: "Profile not found" });

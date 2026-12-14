@@ -3,6 +3,7 @@ import Profile from "../models/profileModel.js";
 import User from "../models/userModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
 import { sendNotification } from "../utils/notify.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // @desc    List prompt flags and voice notes in review queue
 // @route   GET /api/admin/prompts-moderation
@@ -22,11 +23,12 @@ export const listPromptModeration = async (req, res) => {
     }
 
     if (search.trim()) {
+      const safeSearch = escapeRegex(search.trim());
       filter.$or = [
-        { promptQuestion: { $regex: search.trim(), $options: "i" } },
-        { promptAnswer: { $regex: search.trim(), $options: "i" } },
-        { flagReason: { $regex: search.trim(), $options: "i" } },
-        { transcript: { $regex: search.trim(), $options: "i" } },
+        { promptQuestion: { $regex: safeSearch, $options: "i" } },
+        { promptAnswer: { $regex: safeSearch, $options: "i" } },
+        { flagReason: { $regex: safeSearch, $options: "i" } },
+        { transcript: { $regex: safeSearch, $options: "i" } },
       ];
     }
 

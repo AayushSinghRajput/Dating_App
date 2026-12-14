@@ -2,6 +2,7 @@ import crypto from "crypto";
 import User from "../models/userModel.js";
 
 const REFERRAL_PREMIUM_DAYS = 3;
+const MAX_REFERRAL_REWARDS = 10;
 
 export async function generateUniqueReferralCode() {
   let code;
@@ -15,9 +16,21 @@ export async function generateUniqueReferralCode() {
 
 // Grants the referrer a short premium extension for each successful referral,
 // stacking on top of any remaining premium time they already have.
-export async function applyReferralReward(referrerId) {
+// Blocks self-referrals from the same device/IP and caps total referral rewards.
+export async function applyReferralReward(referrerId, newSignupMeta = {}) {
   const referrer = await User.findById(referrerId);
   if (!referrer) return;
+
+  if ((referrer.referralCount || 0) >= MAX_REFERRAL_REWARDS) return;
+
+  const { deviceId, hardwareFingerprint, ip } = newSignupMeta;
+  if (
+    (deviceId && referrer.deviceId && referrer.deviceId === deviceId) ||
+    (hardwareFingerprint && referrer.hardwareFingerprint && referrer.hardwareFingerprint === hardwareFingerprint) ||
+    (ip && referrer.lastIp && referrer.lastIp === ip)
+  ) {
+    return;
+  }
 
   const now = new Date();
   const currentExpiry =

@@ -1,6 +1,7 @@
 import User from "../models/userModel.js";
 import Profile from "../models/profileModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
 // @desc    Toggle user shadowban status (silent algorithmic suppression)
 // @route   POST /api/admin/users/:userId/shadowban
@@ -134,11 +135,12 @@ export const listShadowbannedUsers = async (req, res) => {
     };
 
     if (search.trim()) {
+      const safeSearch = escapeRegex(search.trim());
       query.$and = [
         {
           $or: [
-            { username: { $regex: search.trim(), $options: "i" } },
-            { email: { $regex: search.trim(), $options: "i" } },
+            { username: { $regex: safeSearch, $options: "i" } },
+            { email: { $regex: safeSearch, $options: "i" } },
           ],
         },
       ];
