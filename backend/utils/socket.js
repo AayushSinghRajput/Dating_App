@@ -221,10 +221,17 @@ const setupSocket = (io) => {
       socket.emit("onlineUsers", Array.from(onlineUsers.keys()));
     });
 
-    // Join a chat room
-    socket.on("joinRoom", (chatId) => {
-      socket.join(chatId);
-      console.log(`Socket ${socket.id} joined room ${chatId}`);
+    // Join a chat room (only if the authenticated user is a participant)
+    socket.on("joinRoom", async (chatId) => {
+      try {
+        if (!chatId || !socket.userId) return;
+        const isMember = await Chat.exists({ _id: chatId, participants: socket.userId });
+        if (!isMember) return;
+        socket.join(chatId);
+        console.log(`Socket ${socket.id} joined room ${chatId}`);
+      } catch (err) {
+        console.error("Error joining room:", err);
+      }
     });
 
     // ---- Call signaling (relay + call-log persistence) ----
@@ -282,50 +289,90 @@ const setupSocket = (io) => {
 
     socket.on("checkCallStatus", ({ callId }, callback) => {
       const call = activeCalls.get(callId);
+      const isParticipant =
+        call &&
+        (call.callerId?.toString() === socket.userId ||
+          call.calleeId?.toString() === socket.userId);
       if (typeof callback === "function") {
         callback({
-          active: Boolean(call),
-          answered: Boolean(call?.answeredAt),
-          call: call || null,
+          active: Boolean(isParticipant),
+          answered: Boolean(isParticipant && call?.answeredAt),
+          call: isParticipant ? call : null,
         });
       }
     });
 
     socket.on("answerCall", ({ toUserId, answer, callId }) => {
       const call = activeCalls.get(callId);
-      if (call) call.answeredAt = Date.now();
-      io.to(toUserId).emit("callAnswered", { answer });
+      if (
+        !call ||
+        (call.callerId?.toString() !== socket.userId &&
+          call.calleeId?.toString() !== socket.userId)
+      ) {
+        return;
+      }
+      call.answeredAt = Date.now();
+      const targetUserId = call.callerId?.toString() || toUserId;
+      io.to(targetUserId).emit("callAnswered", { answer });
     });
 
     socket.on("iceCandidate", ({ toUserId, candidate }) => {
+      if (!toUserId || !socket.userId) return;
+      const inCallWithTarget = Array.from(activeCalls.values()).some(
+        (c) =>
+          (c.callerId?.toString() === socket.userId && c.calleeId?.toString() === toUserId) ||
+          (c.calleeId?.toString() === socket.userId && c.callerId?.toString() === toUserId)
+      );
+      if (!inCallWithTarget) return;
       io.to(toUserId).emit("iceCandidate", { candidate });
     });
 
     socket.on("rejectCall", async ({ toUserId, callId }) => {
+      const call = activeCalls.get(callId);
+      if (
+        !call ||
+        (call.callerId?.toString() !== socket.userId &&
+          call.calleeId?.toString() !== socket.userId)
+      ) {
+        return;
+      }
       await rejectActiveCall(io, callId, toUserId);
     });
 
     socket.on("endCall", async ({ toUserId, callId }) => {
+      const call = activeCalls.get(callId);
+      if (
+        !call ||
+        (call.callerId?.toString() !== socket.userId &&
+          call.calleeId?.toString() !== socket.userId)
+      ) {
+        return;
+      }
       await endActiveCall(io, callId, toUserId);
     });
 
     // Typing indicator (relayed only to other participants in the room)
     socket.on("typing", ({ chatId }) => {
+      if (!chatId || !socket.rooms.has(chatId)) return;
       socket.to(chatId).emit("userTyping", { chatId, userId: socket.userId });
     });
 
     socket.on("stopTyping", ({ chatId }) => {
+      if (!chatId || !socket.rooms.has(chatId)) return;
       socket.to(chatId).emit("userStoppedTyping", { chatId, userId: socket.userId });
     });
 
     // Mark messages as read
-    socket.on("markAsRead", async ({ chatId, userId }) => {
+    socket.on("markAsRead", async ({ chatId }) => {
       try {
+        if (!chatId || !socket.userId) return;
+        const isMember = await Chat.exists({ _id: chatId, participants: socket.userId });
+        if (!isMember) return;
         await Message.updateMany(
-          { chat: chatId, sender: { $ne: userId }, read: false },
+          { chat: chatId, sender: { $ne: socket.userId }, read: false },
           { read: true }
         );
-        io.to(chatId).emit("messagesRead", { chatId, userId });
+        io.to(chatId).emit("messagesRead", { chatId, userId: socket.userId });
       } catch (err) {
         console.error("Error marking messages as read:", err);
       }

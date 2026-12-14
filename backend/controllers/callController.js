@@ -148,6 +148,10 @@ export const getCallOfferHttp = async (req, res) => {
     if (!call) {
       return res.status(404).json({ active: false, message: "Call not found or ended" });
     }
+    const userId = req.user.id.toString();
+    if (call.callerId?.toString() !== userId && call.calleeId?.toString() !== userId) {
+      return res.status(403).json({ message: "Not authorized for this call" });
+    }
     return res.status(200).json({
       active: true,
       callId,
@@ -176,11 +180,16 @@ export const answerCallHttp = async (req, res) => {
     }
     const { getActiveCall } = await import("../utils/socket.js");
     const call = getActiveCall(callId);
-    if (call) {
-      call.answeredAt = Date.now();
+    if (!call) {
+      return res.status(404).json({ message: "Call not found or ended" });
     }
+    const userId = req.user.id.toString();
+    if (call.callerId?.toString() !== userId && call.calleeId?.toString() !== userId) {
+      return res.status(403).json({ message: "Not authorized for this call" });
+    }
+    call.answeredAt = Date.now();
     const io = req.app.get("io");
-    const targetUserId = toUserId || call?.callerId;
+    const targetUserId = call.callerId?.toString() || toUserId;
     if (io && targetUserId) {
       io.to(targetUserId.toString()).emit("callAnswered", { answer, callId });
     }
@@ -203,7 +212,15 @@ export const rejectCallHttp = async (req, res) => {
     if (!callId && !toUserId && !fromUserId) {
       return res.status(400).json({ message: "callId or toUserId is required" });
     }
-    const { rejectActiveCall } = await import("../utils/socket.js");
+    const { getActiveCall, rejectActiveCall } = await import("../utils/socket.js");
+    const call = callId ? getActiveCall(callId) : null;
+    if (!call) {
+      return res.status(404).json({ message: "Call not found or already ended" });
+    }
+    const userId = req.user.id.toString();
+    if (call.callerId?.toString() !== userId && call.calleeId?.toString() !== userId) {
+      return res.status(403).json({ message: "Not authorized for this call" });
+    }
     const io = req.app.get("io");
     await rejectActiveCall(io, callId, toUserId, fromUserId);
     return res.status(200).json({ success: true, message: "Call rejected successfully" });
@@ -225,7 +242,15 @@ export const endCallHttp = async (req, res) => {
     if (!callId && !toUserId) {
       return res.status(400).json({ message: "callId or toUserId is required" });
     }
-    const { endActiveCall } = await import("../utils/socket.js");
+    const { getActiveCall, endActiveCall } = await import("../utils/socket.js");
+    const call = callId ? getActiveCall(callId) : null;
+    if (!call) {
+      return res.status(404).json({ message: "Call not found or already ended" });
+    }
+    const userId = req.user.id.toString();
+    if (call.callerId?.toString() !== userId && call.calleeId?.toString() !== userId) {
+      return res.status(403).json({ message: "Not authorized for this call" });
+    }
     const io = req.app.get("io");
     await endActiveCall(io, callId, toUserId);
     return res.status(200).json({ success: true, message: "Call ended successfully" });

@@ -21,6 +21,7 @@ import {
   mediaDevices,
   MediaStream,
 } from "react-native-webrtc";
+import * as Crypto from "expo-crypto";
 import InCallManager from "react-native-incall-manager";
 import Toast from "react-native-toast-message";
 import { socket, connectSocket } from "../utils/socket";
@@ -630,7 +631,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
         const remote: RemoteCallUser = { userId: toUserId, name, avatar, chatId };
         remoteUserRef.current = remote;
         callTypeRef.current = type;
-        callIdRef.current = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        callIdRef.current = `${Date.now()}-${Crypto.randomUUID()}`;
         setRemoteUser(remote);
         setCallType(type);
 

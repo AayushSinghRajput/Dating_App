@@ -9,12 +9,36 @@ const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 50;
 export const DEALBREAKER_KEYS = ["relationshipGoals", "smoking", "drinking", "pets", "wantsChildren"];
 
+const ALLOWED_PROFILE_FIELDS = [
+  "name",
+  "profileImage",
+  "photos",
+  "location",
+  "coordinates",
+  "aboutMe",
+  "gender",
+  "interestedIn",
+  "age",
+  "hobbies",
+  "education",
+  "profession",
+  "relationshipGoals",
+  "preferences",
+  "lifestyle",
+  "prompts",
+];
+
 // @desc    Create or update the logged-in user's profile
 // @route   POST /api/profile/create
 // @access  Private
 export const createOrUpateProfile = async (req, res) => {
   const userId = req.user.id;
-  const profileData = req.body;
+  const profileData = {};
+  for (const field of ALLOWED_PROFILE_FIELDS) {
+    if (req.body[field] !== undefined) {
+      profileData[field] = req.body[field];
+    }
+  }
 
   // multipart/form-data can't carry nested objects, so the client sends
   // prompts/preferences as JSON strings in a single field — parse them back
