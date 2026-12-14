@@ -204,7 +204,7 @@ export function usePushNotifications() {
           if (data?.type === "incoming_call") {
             return;
           }
-          if (data?.url) {
+          if (typeof data?.url === "string" && data.url.startsWith("/")) {
             try {
               router.push(data.url as any);
             } catch (navError) {

@@ -159,7 +159,16 @@ export default function SafetyCenter() {
 
   const handleCallContact = (phoneNum: string) => {
     Haptics.selectionAsync().catch(() => {});
-    Linking.openURL(`tel:${phoneNum}`).catch(() => {
+    const sanitizedPhone = String(phoneNum || "").replace(/[^\d+]/g, "");
+    if (!sanitizedPhone) {
+      Toast.show({
+        type: "error",
+        text1: "Could not place call",
+        text2: "Invalid phone number.",
+      });
+      return;
+    }
+    Linking.openURL(`tel:${sanitizedPhone}`).catch(() => {
       Toast.show({
         type: "error",
         text1: "Could not place call",
