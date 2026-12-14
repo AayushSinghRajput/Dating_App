@@ -22,6 +22,11 @@ let cachedIceServers: IceServerConfig[] | null = null;
 let lastFetchedAt = 0;
 const CACHE_LIFETIME_MS = 30 * 60 * 1000; // 30 minutes in-memory cache
 
+export const clearIceServersCache = (): void => {
+  cachedIceServers = null;
+  lastFetchedAt = 0;
+};
+
 /**
  * Fetches dedicated WebRTC ICE/TURN servers from the backend.
  * Falls back to public STUN if backend is unreachable or offline.

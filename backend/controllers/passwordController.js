@@ -15,11 +15,12 @@ export const forgotPassword = async (req, res) => {
   // Always respond the same way whether or not the email is registered,
   // so this endpoint can't be used to check which emails have accounts.
   if (user) {
-    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const code = String(crypto.randomInt(100000, 1000000));
     const hashedCode = crypto.createHash("sha256").update(code).digest("hex");
 
     user.resetPasswordToken = hashedCode;
     user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
+    user.resetPasswordAttempts = 0;
     await user.save();
 
     try {
@@ -46,21 +47,44 @@ export const resetPassword = async (req, res) => {
     return res.status(400).json({ message: "Password must be at least 6 characters" });
   }
 
-  const hashedCode = crypto.createHash("sha256").update(code).digest("hex");
+  const hashedCode = crypto.createHash("sha256").update(String(code)).digest("hex");
 
-  const user = await User.findOne({
-    email,
-    resetPasswordToken: hashedCode,
-    resetPasswordExpires: { $gt: new Date() },
-  }).select("+resetPasswordToken +resetPasswordExpires");
+  const user = await User.findOne({ email }).select(
+    "+resetPasswordToken +resetPasswordExpires +resetPasswordAttempts"
+  );
 
-  if (!user) {
+  if (
+    !user ||
+    !user.resetPasswordToken ||
+    !user.resetPasswordExpires ||
+    user.resetPasswordExpires <= new Date()
+  ) {
+    return res.status(400).json({ message: "Invalid or expired reset code" });
+  }
+
+  if ((user.resetPasswordAttempts || 0) >= 5) {
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    user.resetPasswordAttempts = 0;
+    await user.save();
+    return res.status(429).json({ message: "Too many failed attempts. Please request a new reset code." });
+  }
+
+  if (user.resetPasswordToken !== hashedCode) {
+    user.resetPasswordAttempts = (user.resetPasswordAttempts || 0) + 1;
+    if (user.resetPasswordAttempts >= 5) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpires = undefined;
+    }
+    await user.save();
     return res.status(400).json({ message: "Invalid or expired reset code" });
   }
 
   user.password = newPassword;
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   user.resetPasswordToken = undefined;
   user.resetPasswordExpires = undefined;
+  user.resetPasswordAttempts = 0;
   await user.save();
 
   res.status(200).json({ message: "Password reset successfully" });
@@ -85,6 +109,7 @@ export const changePassword = async (req, res) => {
   }
 
   user.password = newPassword;
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
 
   res.status(200).json({ message: "Password changed successfully" });

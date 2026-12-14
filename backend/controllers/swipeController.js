@@ -62,24 +62,46 @@ export const likeProfile = async (req, res) => {
   const entitlements = await getUserPlanEntitlements(currentUserId);
   const dailyLikeLimit = entitlements.perks.likesPerDay;
   resetIfNewDay(currentProfile, "likesUsedToday", "likesDate");
-  if (dailyLikeLimit < UNLIMITED_THRESHOLD && currentProfile.likesUsedToday >= dailyLikeLimit) {
+  if (currentProfile.isModified("likesDate")) {
+    await Profile.updateOne(
+      { _id: currentProfile._id, likesDate: { $ne: currentProfile.likesDate } },
+      { $set: { likesUsedToday: 0, likesDate: currentProfile.likesDate } }
+    );
+  }
+
+  const likeFilter = {
+    _id: currentProfile._id,
+    likes: { $ne: targetProfileId },
+  };
+  if (dailyLikeLimit < UNLIMITED_THRESHOLD) {
+    likeFilter.likesUsedToday = { $lt: dailyLikeLimit };
+  }
+
+  const updatedProfile = await Profile.findOneAndUpdate(
+    likeFilter,
+    {
+      $inc: { likesUsedToday: 1 },
+      $addToSet: { likes: targetProfileId },
+      $set: {
+        lastSwipe: {
+          targetProfile: targetProfileId,
+          action: "like",
+          matched: false,
+          swipedAt: new Date(),
+        },
+      },
+    },
+    { new: true }
+  );
+
+  if (!updatedProfile) {
     return res.status(403).json({
       message: `You've used all ${dailyLikeLimit} free likes for today. Upgrade to Pro for unlimited likes.`,
       limitReached: true,
     });
   }
-  currentProfile.likesUsedToday += 1;
 
-  currentProfile.likes.push(targetProfileId);
-  currentProfile.lastSwipe = {
-    targetProfile: targetProfileId,
-    action: "like",
-    matched: false,
-    swipedAt: new Date(),
-  };
-  await currentProfile.save();
-
-  const { isMatch, targetProfile } = await finalizeLike(req, currentProfile, targetProfileId, "like");
+  const { isMatch, targetProfile } = await finalizeLike(req, updatedProfile, targetProfileId, "like");
   if (targetProfile) logEvent(currentUserId, targetProfile.user, "LIKE");
 
   res.status(200).json({
@@ -104,8 +126,36 @@ export const superLikeProfile = async (req, res) => {
   const entitlements = await getUserPlanEntitlements(currentUserId);
   const dailyLimit = entitlements.perks.superLikesPerDay;
   resetIfNewDay(currentProfile, "superLikesUsedToday", "superLikesDate");
+  if (currentProfile.isModified("superLikesDate")) {
+    await Profile.updateOne(
+      { _id: currentProfile._id, superLikesDate: { $ne: currentProfile.superLikesDate } },
+      { $set: { superLikesUsedToday: 0, superLikesDate: currentProfile.superLikesDate } }
+    );
+  }
 
-  if (currentProfile.superLikesUsedToday >= dailyLimit) {
+  const superLikeFilter = { _id: currentProfile._id };
+  if (dailyLimit < UNLIMITED_THRESHOLD) {
+    superLikeFilter.superLikesUsedToday = { $lt: dailyLimit };
+  }
+
+  const updatedProfile = await Profile.findOneAndUpdate(
+    superLikeFilter,
+    {
+      $inc: { superLikesUsedToday: 1 },
+      $addToSet: { likes: targetProfileId, superLikes: targetProfileId },
+      $set: {
+        lastSwipe: {
+          targetProfile: targetProfileId,
+          action: "like",
+          matched: false,
+          swipedAt: new Date(),
+        },
+      },
+    },
+    { new: true }
+  );
+
+  if (!updatedProfile) {
     return res.status(403).json({
       message: entitlements.isPremium
         ? "You've used all your Super Likes for today. More unlock tomorrow."
@@ -114,21 +164,7 @@ export const superLikeProfile = async (req, res) => {
     });
   }
 
-  const alreadyLiked = currentProfile.likes.includes(targetProfileId);
-  currentProfile.superLikesUsedToday += 1;
-  if (!alreadyLiked) {
-    currentProfile.likes.push(targetProfileId);
-  }
-  currentProfile.superLikes.addToSet(targetProfileId);
-  currentProfile.lastSwipe = {
-    targetProfile: targetProfileId,
-    action: "like",
-    matched: false,
-    swipedAt: new Date(),
-  };
-  await currentProfile.save();
-
-  const { isMatch, targetProfile } = await finalizeLike(req, currentProfile, targetProfileId, "super_like");
+  const { isMatch, targetProfile } = await finalizeLike(req, updatedProfile, targetProfileId, "super_like");
   if (targetProfile) logEvent(currentUserId, targetProfile.user, "SUPER_LIKE");
 
   res.status(200).json({

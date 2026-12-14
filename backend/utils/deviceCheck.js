@@ -27,7 +27,7 @@ export async function getCachedBlacklist() {
 export async function checkDeviceBlacklist(req) {
   const deviceId = (req.headers["x-device-id"] || req.body?.deviceId || "").toString().trim();
   const hardwareFingerprint = (req.headers["x-hardware-fingerprint"] || req.body?.hardwareFingerprint || "").toString().trim();
-  const ip = (req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket?.remoteAddress || "").trim();
+  const ip = (req.ip || req.socket?.remoteAddress || "").trim();
 
   if (!deviceId && !hardwareFingerprint && !ip) return null;
 
