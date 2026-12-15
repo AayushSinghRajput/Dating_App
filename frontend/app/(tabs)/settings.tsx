@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useTheme, ThemeMode } from "@/contexts/ThemeContext";
+import { EXTERNAL_BILLING_ENABLED } from "@/src/constants/billing";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { clearToken } from "@/services/apiClient";
 import { getProfile, Profile } from "@/services/profileService";
@@ -146,8 +147,14 @@ export default function Settings() {
   const preferenceItems: SettingItemConfig[] = [
     {
       id: "payment",
-      title: t("settings.payment", "Payment & Subscriptions"),
-      subtitle: premium?.isPremium ? "VIP Member active" : "Upgrade to VIP with eSewa & Khalti",
+      title: EXTERNAL_BILLING_ENABLED
+        ? t("settings.payment", "Payment & Subscriptions")
+        : "Plans & Membership",
+      subtitle: premium?.isPremium
+        ? "VIP Member active"
+        : EXTERNAL_BILLING_ENABLED
+          ? "Upgrade to VIP with eSewa & Khalti"
+          : "View membership status & daily quotas",
       icon: "card",
       iconColor: "#d97706",
       iconBg: "rgba(217, 119, 6, 0.12)",
@@ -501,15 +508,23 @@ export default function Settings() {
                 <View style={styles.vipBannerLeft}>
                   <View style={styles.vipTag}>
                     <Ionicons name="sparkles" size={12} color="#ffffff" />
-                    <Text style={styles.vipTagText}>SPECIAL UPGRADE</Text>
+                    <Text style={styles.vipTagText}>
+                      {EXTERNAL_BILLING_ENABLED ? "SPECIAL UPGRADE" : "MEMBERSHIP & QUOTAS"}
+                    </Text>
                   </View>
-                  <Text style={styles.vipBannerTitle}>Unlock Soulmate VIP</Text>
+                  <Text style={styles.vipBannerTitle}>
+                    {EXTERNAL_BILLING_ENABLED ? "Unlock Soulmate VIP" : "Soulmate Membership"}
+                  </Text>
                   <Text style={styles.vipBannerSubtitle}>
-                    Unlimited Likes • Daily Profile Boost • 5 Super Likes
+                    {EXTERNAL_BILLING_ENABLED
+                      ? "Unlimited Likes • Daily Profile Boost • 5 Super Likes"
+                      : "Check your daily likes, Super Likes & membership perks"}
                   </Text>
                 </View>
                 <View style={styles.upgradeBtn}>
-                  <Text style={styles.upgradeBtnText}>Upgrade</Text>
+                  <Text style={styles.upgradeBtnText}>
+                    {EXTERNAL_BILLING_ENABLED ? "Upgrade" : "View"}
+                  </Text>
                 </View>
               </View>
             </LinearGradient>

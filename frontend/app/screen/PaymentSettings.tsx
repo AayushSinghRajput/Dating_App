@@ -27,6 +27,7 @@ import {
 } from "@/services/paymentService";
 import DetailHeader from "@/src/components/ui/DetailHeader";
 import { formatDate } from "@/src/utils/dateFormatters";
+import { EXTERNAL_BILLING_ENABLED } from "@/src/constants/billing";
 
 interface BenefitRowItem {
   id: string;
@@ -473,68 +474,70 @@ export default function PaymentSettings() {
               )}
 
               {/* Extend / Renew Section */}
-              <View style={styles.extendSection}>
-                <Text style={[styles.sectionHeading, { color: colors.text }]}>
-                  Extend Your Membership
-                </Text>
-                <Text style={[styles.sectionSubheading, { color: colors.textSecondary }]}>
-                  Add another {selectedPaidPlan?.durationDays || 30} days for Rs. {selectedPaidPlan?.price ?? 500}
-                </Text>
+              {EXTERNAL_BILLING_ENABLED && (
+                <View style={styles.extendSection}>
+                  <Text style={[styles.sectionHeading, { color: colors.text }]}>
+                    Extend Your Membership
+                  </Text>
+                  <Text style={[styles.sectionSubheading, { color: colors.textSecondary }]}>
+                    Add another {selectedPaidPlan?.durationDays || 30} days for Rs. {selectedPaidPlan?.price ?? 500}
+                  </Text>
 
-                <View style={styles.paymentButtonRow}>
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.gatewayBtn,
-                      styles.esewaBtn,
-                      payingWith === "esewa" && { opacity: 0.6 },
-                      pressed && !payingWith && { transform: [{ scale: 0.98 }] },
-                    ]}
-                    onPress={() => handlePay("esewa")}
-                    disabled={!!payingWith}
-                  >
-                    {payingWith === "esewa" ? (
-                      <ActivityIndicator color="#ffffff" size="small" />
-                    ) : (
-                      <View style={styles.gatewayContent}>
-                        <View style={styles.esewaLogoBadge}>
-                          <Image
-                            source={require("../../assets/images/esewa-logo.png")}
-                            style={styles.gatewayEsewaLogo}
-                            resizeMode="contain"
-                          />
+                  <View style={styles.paymentButtonRow}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.gatewayBtn,
+                        styles.esewaBtn,
+                        payingWith === "esewa" && { opacity: 0.6 },
+                        pressed && !payingWith && { transform: [{ scale: 0.98 }] },
+                      ]}
+                      onPress={() => handlePay("esewa")}
+                      disabled={!!payingWith}
+                    >
+                      {payingWith === "esewa" ? (
+                        <ActivityIndicator color="#ffffff" size="small" />
+                      ) : (
+                        <View style={styles.gatewayContent}>
+                          <View style={styles.esewaLogoBadge}>
+                            <Image
+                              source={require("../../assets/images/esewa-logo.png")}
+                              style={styles.gatewayEsewaLogo}
+                              resizeMode="contain"
+                            />
+                          </View>
+                          <Text style={styles.gatewayBtnText}>Extend via eSewa</Text>
                         </View>
-                        <Text style={styles.gatewayBtnText}>Extend via eSewa</Text>
-                      </View>
-                    )}
-                  </Pressable>
+                      )}
+                    </Pressable>
 
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.gatewayBtn,
-                      styles.khaltiBtn,
-                      payingWith === "khalti" && { opacity: 0.6 },
-                      pressed && !payingWith && { transform: [{ scale: 0.98 }] },
-                    ]}
-                    onPress={() => handlePay("khalti")}
-                    disabled={!!payingWith}
-                  >
-                    {payingWith === "khalti" ? (
-                      <ActivityIndicator color="#ffffff" size="small" />
-                    ) : (
-                      <View style={styles.gatewayContent}>
-                        <View style={styles.khaltiLogoBadge}>
-                          <Image
-                            source={require("../../assets/images/khalti-logo.png")}
-                            style={styles.gatewayKhaltiLogo}
-                            resizeMode="contain"
-                          />
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.gatewayBtn,
+                        styles.khaltiBtn,
+                        payingWith === "khalti" && { opacity: 0.6 },
+                        pressed && !payingWith && { transform: [{ scale: 0.98 }] },
+                      ]}
+                      onPress={() => handlePay("khalti")}
+                      disabled={!!payingWith}
+                    >
+                      {payingWith === "khalti" ? (
+                        <ActivityIndicator color="#ffffff" size="small" />
+                      ) : (
+                        <View style={styles.gatewayContent}>
+                          <View style={styles.khaltiLogoBadge}>
+                            <Image
+                              source={require("../../assets/images/khalti-logo.png")}
+                              style={styles.gatewayKhaltiLogo}
+                              resizeMode="contain"
+                            />
+                          </View>
+                          <Text style={styles.gatewayBtnText}>Extend via Khalti</Text>
                         </View>
-                        <Text style={styles.gatewayBtnText}>Extend via Khalti</Text>
-                      </View>
-                    )}
-                  </Pressable>
+                      )}
+                    </Pressable>
+                  </View>
                 </View>
-              </View>
+              )}
             </View>
           ) : (
             /* 2. FREE MEMBER UPGRADE FLOW */
@@ -678,19 +681,21 @@ export default function PaymentSettings() {
                         </Text>
                       </View>
 
-                      <View style={styles.priceContainer}>
-                        <View style={styles.priceAmountRow}>
-                          <Text style={[styles.priceCurrency, { color: colors.accent }]}>
-                            {plan.currency === "NPR" ? "Rs." : plan.currency}
-                          </Text>
-                          <Text style={[styles.priceAmount, { color: colors.accent }]}>
-                            {plan.price}
+                      {EXTERNAL_BILLING_ENABLED && (
+                        <View style={styles.priceContainer}>
+                          <View style={styles.priceAmountRow}>
+                            <Text style={[styles.priceCurrency, { color: colors.accent }]}>
+                              {plan.currency === "NPR" ? "Rs." : plan.currency}
+                            </Text>
+                            <Text style={[styles.priceAmount, { color: colors.accent }]}>
+                              {plan.price}
+                            </Text>
+                          </View>
+                          <Text style={[styles.priceDuration, { color: colors.textSecondary }]}>
+                            / {plan.durationDays > 0 ? `${plan.durationDays} days` : plan.billingInterval}
                           </Text>
                         </View>
-                        <Text style={[styles.priceDuration, { color: colors.textSecondary }]}>
-                          / {plan.durationDays > 0 ? `${plan.durationDays} days` : plan.billingInterval}
-                        </Text>
-                      </View>
+                      )}
                     </View>
 
                     <Text style={[styles.inheritanceLabel, { color: "#d97706" }]}>
@@ -718,7 +723,7 @@ export default function PaymentSettings() {
                       ))}
                     </View>
 
-                    {isSelected && (
+                    {EXTERNAL_BILLING_ENABLED && isSelected && (
                       <View style={styles.gatewaySection}>
                         <Text style={[styles.gatewayHeading, { color: colors.text }]}>
                           Upgrade to {plan.name} — Rs. {plan.price}

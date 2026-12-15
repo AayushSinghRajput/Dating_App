@@ -23,9 +23,8 @@ Direct, ultra-crisp 1080 x 2400 (9:20 ratio) device captures:
 2. `02_realtime_chat_voice.png`: Live chat conversation with message bubbles, voice note recording mic, and audio/video calling header.
 3. `03_detailed_profiles.png`: Expanded user profile with bio, profession, icebreaker prompt answers, and action buttons.
 4. `04_photo_verification.png`: Photo verification desk showing Blue Trust Badge Active and safety verification.
-5. `05_soulmate_vip_pass.png`: Soulmate VIP pass & subscriptions with unlimited swipes, daily boosts, quota tracking, and eSewa / Khalti pricing.
-6. `06_matches_and_conversations.png`: Messages hub with active conversations, real-time online status indicators, and new match story circles.
-7. `07_safety_sos_center.png`: 24/7 Dating Safety Center with live GPS sharing and emergency SOS circle.
+5. `06_matches_and_conversations.png`: Messages hub with active conversations, real-time online status indicators, and new match story circles.
+6. `07_safety_sos_center.png`: 24/7 Dating Safety Center with live GPS sharing and emergency SOS circle.
 
 ### B. Promotional Showcase Cards (`screenshots_showcase/`)
 Conversion-optimized presentation graphics (1080 x 2400) featuring marketing headlines, tag pills, and framed device mockups:
@@ -33,6 +32,5 @@ Conversion-optimized presentation graphics (1080 x 2400) featuring marketing hea
 2. `02_realtime_chat_voice.png`: *"Instant Chat & Voice Notes — Direct messaging, voice notes, and instant call actions"*
 3. `03_detailed_profiles.png`: *"Meaningful Prompts & Bios — Discover shared passions, prompt answers, and lifestyle"*
 4. `04_photo_verification.png`: *"100% Photo Verified Profiles — Date with confidence with selfie-verified Blue Badges"*
-5. `05_soulmate_vip_pass.png`: *"Soulmate VIP Pass — Unlimited swipes, daily boosts, super likes & local payments"*
-6. `06_matches_and_conversations.png`: *"Active Matches & Messages — Track online presence, unread alerts, and new match stories"*
-7. `07_safety_sos_center.png`: *"Safety & Emergency SOS — Live GPS sharing, trusted circle alerts, and date checklists"*
+5. `06_matches_and_conversations.png`: *"Active Matches & Messages — Track online presence, unread alerts, and new match stories"*
+6. `07_safety_sos_center.png`: *"Safety & Emergency SOS — Live GPS sharing, trusted circle alerts, and date checklists"*

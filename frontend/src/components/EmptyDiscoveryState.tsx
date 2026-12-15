@@ -20,6 +20,7 @@ import { getProfile } from "@/services/profileService";
 import { getMatches, rewindLastSwipe, MatchProfile } from "@/services/matchService";
 import { createOrGetChat } from "@/services/chatService";
 import { radius } from "@/src/theme/radius";
+import { EXTERNAL_BILLING_ENABLED } from "@/src/constants/billing";
 
 interface EmptyDiscoveryStateProps {
   onRefresh: () => void;
@@ -106,7 +107,7 @@ export default function EmptyDiscoveryState({
         Toast.show({
           type: "info",
           text1: "Rewind is a Premium feature",
-          text2: "Tap to upgrade",
+          text2: EXTERNAL_BILLING_ENABLED ? "Tap to upgrade" : "Tap to view plans",
           onPress: () => router.push("/screen/PaymentSettings"),
         });
       } else {

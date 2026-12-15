@@ -96,26 +96,54 @@ export const esewaCallback = async (req, res) => {
     if (!raw) return res.redirect(`${APP_REDIRECT_URL}?status=failed&provider=esewa`);
 
     const data = JSON.parse(Buffer.from(String(raw), "base64").toString("utf-8"));
-    const fieldOrder = String(data.signed_field_names || "").split(",");
-    const expectedSignature = esewaSignature(data, fieldOrder);
-
-    if (expectedSignature !== data.signature || data.status !== "COMPLETE") {
-      await Transaction.findOneAndUpdate({ transactionUuid: data.transaction_uuid }, { status: "failed" });
+    if (!data?.transaction_uuid) {
       return res.redirect(`${APP_REDIRECT_URL}?status=failed&provider=esewa`);
     }
 
-    // Double-check directly with eSewa before granting anything.
-    const statusUrl = `${ESEWA_STATUS_CHECK_URL}?product_code=${encodeURIComponent(data.product_code)}&total_amount=${encodeURIComponent(data.total_amount)}&transaction_uuid=${encodeURIComponent(data.transaction_uuid)}`;
+    const pendingTx = await Transaction.findOne({
+      transactionUuid: String(data.transaction_uuid),
+      provider: "esewa",
+    });
+    if (!pendingTx || pendingTx.status !== "pending") {
+      return res.redirect(`${APP_REDIRECT_URL}?status=failed&provider=esewa`);
+    }
+
+    const fieldOrder = String(data.signed_field_names || "").split(",");
+    const expectedSignature = esewaSignature(data, fieldOrder);
+    const expectedAmount = Number(pendingTx.amount);
+
+    if (
+      expectedSignature !== data.signature ||
+      data.status !== "COMPLETE" ||
+      data.product_code !== ESEWA_MERCHANT_CODE ||
+      Number(data.total_amount) !== expectedAmount
+    ) {
+      await Transaction.findOneAndUpdate(
+        { _id: pendingTx._id, status: "pending" },
+        { status: "failed" }
+      );
+      return res.redirect(`${APP_REDIRECT_URL}?status=failed&provider=esewa`);
+    }
+
+    // Double-check directly with eSewa using the authoritative DB amount & merchant code.
+    const statusUrl = `${ESEWA_STATUS_CHECK_URL}?product_code=${encodeURIComponent(ESEWA_MERCHANT_CODE)}&total_amount=${encodeURIComponent(expectedAmount)}&transaction_uuid=${encodeURIComponent(pendingTx.transactionUuid)}`;
     const statusRes = await fetch(statusUrl);
     const statusData = await statusRes.json();
 
-    if (statusData.status !== "COMPLETE") {
-      await Transaction.findOneAndUpdate({ transactionUuid: data.transaction_uuid }, { status: "failed" });
+    if (
+      !statusRes.ok ||
+      statusData.status !== "COMPLETE" ||
+      Number(statusData.total_amount) !== expectedAmount
+    ) {
+      await Transaction.findOneAndUpdate(
+        { _id: pendingTx._id, status: "pending" },
+        { status: "failed" }
+      );
       return res.redirect(`${APP_REDIRECT_URL}?status=failed&provider=esewa`);
     }
 
     const transaction = await Transaction.findOneAndUpdate(
-      { transactionUuid: data.transaction_uuid, status: "pending" },
+      { _id: pendingTx._id, status: "pending" },
       { status: "completed", providerRef: data.transaction_code },
       { new: true }
     );
