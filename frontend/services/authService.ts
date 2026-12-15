@@ -1,5 +1,8 @@
 import { BASE_URL, fetchWithTimeout, getHeaders, parseJsonResponse, saveToken, clearToken, getToken } from "./apiClient";
 
+// Render's free tier can take ~30-60s to wake if a ping window was missed.
+const AUTH_TIMEOUT_MS = 60000;
+
 export interface UserProfile {
   _id: string;
   username: string;
@@ -25,7 +28,7 @@ export const login = async (
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify({ email, password }),
-    }, 60000); // Render's free tier can take ~30-60s to wake from sleep
+    }, AUTH_TIMEOUT_MS);
 
     const data = await parseJsonResponse<AuthResponse>(res);
     if (!res.ok) throw new Error(data.message || "Login failed.");
@@ -65,7 +68,7 @@ export const googleSignIn = async (
     method: "POST",
     headers: getHeaders(),
     body: JSON.stringify({ idToken, acceptedTerms }),
-  });
+  }, AUTH_TIMEOUT_MS);
   const data = await parseJsonResponse<AuthResponse & { requiresSignup?: boolean }>(res);
   if (!res.ok) {
     const error: any = new Error(data.message || "Google sign-in failed.");
@@ -89,7 +92,7 @@ export const register = async (
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify({ username, email, password, acceptedTerms, referralCode }),
-    });
+    }, AUTH_TIMEOUT_MS);
 
     const data = await parseJsonResponse<AuthResponse>(res);
     if (!res.ok) throw new Error(data.message || "Registration failed.");
@@ -109,7 +112,7 @@ export const forgotPassword = async (email: string): Promise<void> => {
     method: "POST",
     headers: getHeaders(),
     body: JSON.stringify({ email }),
-  });
+  }, AUTH_TIMEOUT_MS);
   const data = await parseJsonResponse(res);
   if (!res.ok) throw new Error(data.message || "Failed to request reset code.");
 };
@@ -124,7 +127,7 @@ export const resetPassword = async (
     method: "POST",
     headers: getHeaders(),
     body: JSON.stringify({ email, code, newPassword }),
-  });
+  }, AUTH_TIMEOUT_MS);
   const data = await parseJsonResponse(res);
   if (!res.ok) throw new Error(data.message || "Failed to reset password.");
 };

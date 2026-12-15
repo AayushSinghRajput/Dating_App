@@ -208,10 +208,11 @@ export const googleAuth = async (req, res) => {
     return res.status(400).json({ message: "This Google account has no email" });
   }
 
+  const normalizedGoogleEmail = payload.email.trim().toLowerCase();
   const isEmailVerified = payload.email_verified === "true" || payload.email_verified === true;
   let user = await User.findOne(
     isEmailVerified
-      ? { $or: [{ googleId: payload.sub }, { email: payload.email }] }
+      ? { $or: [{ googleId: payload.sub }, { email: normalizedGoogleEmail }] }
       : { googleId: payload.sub }
   );
 
@@ -223,8 +224,8 @@ export const googleAuth = async (req, res) => {
       });
     }
     user = await User.create({
-      username: payload.name || payload.email.split("@")[0],
-      email: payload.email,
+      username: payload.name || normalizedGoogleEmail.split("@")[0],
+      email: normalizedGoogleEmail,
       googleId: payload.sub,
       authProvider: "google",
       termsAcceptedAt: new Date(),
