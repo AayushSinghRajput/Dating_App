@@ -152,15 +152,28 @@ export interface LikedByProfile {
   isSuperLike?: boolean;
 }
 
+export class UpgradeRequiredError extends Error {
+  requiresUpgrade = true;
+  constructor(message = "Upgrade to Pro to access this feature.") {
+    super(message);
+    this.name = "UpgradeRequiredError";
+  }
+}
+
 export const getLikedByMe = async (): Promise<LikedByProfile[]> => {
   const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
   const res = await fetchWithTimeout(`${BASE_URL}/api/match/liked-by`, {
     headers: { Authorization: `Bearer ${authToken}` },
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to fetch who liked you");
-  return data.profiles;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 403 && data?.requiresUpgrade) {
+      throw new UpgradeRequiredError(data.message || "Upgrade to Pro to see who liked you.");
+    }
+    throw new Error(data.message || "Failed to fetch who liked you");
+  }
+  return data.profiles || [];
 };
 
 export const unmatchUser = async (targetUserId: string): Promise<void> => {
