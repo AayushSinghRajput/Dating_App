@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import Toast from "react-native-toast-message";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeContext";
 import { getImageSource } from "@/src/utils/imageSource";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -24,7 +24,10 @@ import {
   passProfile,
   LikedByProfile,
   MatchProfile,
+  UpgradeRequiredError,
 } from "@/services/matchService";
+import { getPremiumStatus } from "@/services/paymentService";
+import { EXTERNAL_BILLING_ENABLED } from "@/src/constants/billing";
 import { createOrGetChat } from "@/services/chatService";
 import { showMatchCelebration } from "@/src/components/GlobalMatchCelebration";
 import ScreenHeader from "@/src/components/ui/ScreenHeader";
@@ -43,32 +46,52 @@ export default function LikesScreen() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>("likes");
   const [likes, setLikes] = useState<LikedByProfile[]>([]);
+  const [likesLocked, setLikesLocked] = useState(false);
   const [matches, setMatches] = useState<MatchProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [messagingUserId, setMessagingUserId] = useState<string | null>(null);
+  const hasLoadedRef = useRef(false);
 
   const loadData = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
       setRefreshing(true);
-    } else {
+    } else if (!hasLoadedRef.current) {
       setLoading(true);
     }
 
     try {
-      const [likesData, matchesData] = await Promise.all([
-        getLikedByMe().catch((err) => {
-          console.warn("Failed to fetch likes:", err?.message);
-          return [] as LikedByProfile[];
-        }),
-        getMatches().catch((err) => {
+      const [statusData, matchesData] = await Promise.all([
+        getPremiumStatus(isRefresh).catch(() => null),
+        getMatches(isRefresh).catch((err) => {
           console.warn("Failed to fetch matches:", err?.message);
           return [] as MatchProfile[];
         }),
       ]);
-      setLikes(likesData);
+
       setMatches(matchesData);
+
+      // Avoid hitting the Pro-gated endpoint when the user's plan lacks seeWhoLikedYou.
+      if (statusData && !statusData.perks?.seeWhoLikedYou) {
+        setLikes([]);
+        setLikesLocked(true);
+      } else {
+        try {
+          const likesData = await getLikedByMe();
+          setLikes(likesData);
+          setLikesLocked(false);
+        } catch (err: any) {
+          if (err instanceof UpgradeRequiredError) {
+            setLikes([]);
+            setLikesLocked(true);
+          } else {
+            console.warn("Failed to fetch likes:", err?.message);
+            setLikesLocked(false);
+          }
+        }
+      }
+      hasLoadedRef.current = true;
     } catch (error: any) {
       Toast.show({
         type: "error",
@@ -81,9 +104,11 @@ export default function LikesScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   const handleLikeBack = async (profile: LikedByProfile) => {
     setBusyId(profile.id);
@@ -267,7 +292,38 @@ export default function LikesScreen() {
         </View>
       ) : activeTab === "likes" ? (
         /* ==================== LIKES YOU TAB ==================== */
-        likes.length === 0 ? (
+        likesLocked ? (
+          <View style={styles.center}>
+            <View style={[styles.emptyIconCircle, { backgroundColor: colors.surfaceAlt }]}>
+              <Ionicons name="lock-closed" size={44} color="#d97706" />
+            </View>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              {t("likes.proRequiredTitle", "See Who Liked You")}
+            </Text>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              {EXTERNAL_BILLING_ENABLED
+                ? t(
+                    "likes.proRequiredUpgradeDesc",
+                    "Upgrade to Soulmate Pro to view everyone who already liked your profile."
+                  )
+                : t(
+                    "likes.proRequiredDesc",
+                    "Seeing who liked your profile is included with Soulmate Pro membership."
+                  )}
+            </Text>
+            <Pressable
+              style={[styles.emptyActionBtn, { backgroundColor: "#d97706" }]}
+              onPress={() => router.push("/screen/PaymentSettings")}
+            >
+              <Ionicons name="sparkles" size={18} color="#fff" />
+              <Text style={styles.emptyActionBtnText}>
+                {EXTERNAL_BILLING_ENABLED
+                  ? t("likes.viewPlans", "View Pro Plans")
+                  : t("likes.viewMembership", "View Membership")}
+              </Text>
+            </Pressable>
+          </View>
+        ) : likes.length === 0 ? (
           <View style={styles.center}>
             <View style={[styles.emptyIconCircle, { backgroundColor: colors.surfaceAlt }]}>
               <Ionicons name="heart-outline" size={48} color={colors.accent} />
