@@ -87,38 +87,6 @@ export const getActivePlans = async (
   );
 };
 
-export const initiateEsewaPayment = async (planId = "pro_monthly"): Promise<{ formUrl: string }> => {
-  const token = await getToken();
-  if (!token) throw new Error("User not authenticated");
-  const res = await fetchWithTimeout(`${BASE_URL}/api/payments/esewa/initiate`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ planId }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to start eSewa payment");
-  return data;
-};
-
-export const initiateKhaltiPayment = async (planId = "pro_monthly"): Promise<{ paymentUrl: string }> => {
-  const token = await getToken();
-  if (!token) throw new Error("User not authenticated");
-  const res = await fetchWithTimeout(`${BASE_URL}/api/payments/khalti/initiate`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ planId }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Failed to start Khalti payment");
-  return data;
-};
-
 export const getPremiumStatus = async (forceRefresh = false): Promise<PremiumStatus> => {
   return getOrFetch(
     PREMIUM_STATUS_CACHE_KEY,

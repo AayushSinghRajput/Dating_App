@@ -153,7 +153,7 @@ export default function Settings() {
       subtitle: premium?.isPremium
         ? "VIP Member active"
         : EXTERNAL_BILLING_ENABLED
-          ? "Upgrade to VIP with eSewa & Khalti"
+          ? "Upgrade to VIP & unlock all features"
           : "View membership status & daily quotas",
       icon: "card",
       iconColor: "#d97706",

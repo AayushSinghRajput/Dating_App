@@ -69,7 +69,7 @@ export default function TransactionsPage() {
     <div className="flex-1 flex flex-col bg-slate-950 text-slate-100 min-h-screen">
       <Header
         title="Finances & Subscription Ledger"
-        description="Audit in-app purchases, eSewa and Khalti payment gateways, and membership revenue"
+        description="Audit subscription transactions, payment gateways, and membership revenue"
       />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 max-w-7xl w-full mx-auto">
@@ -148,8 +148,7 @@ export default function TransactionsPage() {
               className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500 w-full sm:w-auto"
             >
               <option value="">All Gateways</option>
-              <option value="esewa">eSewa</option>
-              <option value="khalti">Khalti</option>
+              <option value="fonepay">Fonepay</option>
             </select>
 
             {/* Status Filter */}
@@ -195,21 +194,21 @@ export default function TransactionsPage() {
                   <th className="px-6 py-4 font-semibold">Plan</th>
                   <th className="px-6 py-4 font-semibold">Amount</th>
                   <th className="px-6 py-4 font-semibold">Status</th>
-                  <th className="px-6 py-4 font-semibold">Refund</th>
                   <th className="px-6 py-4 font-semibold">Txn Reference</th>
+                  <th className="px-6 py-4 font-semibold">Refund</th>
                   <th className="px-6 py-4 font-semibold text-right">Timestamp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
                       Loading financial ledger...
                     </td>
                   </tr>
                 ) : transactions.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
+                    <td colSpan={8} className="px-6 py-12 text-center text-slate-500">
                       No transaction records found matching filter.
                     </td>
                   </tr>
@@ -226,9 +225,9 @@ export default function TransactionsPage() {
                         <td className="px-6 py-4">
                           <span
                             className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider ${
-                              tx.provider === "esewa"
-                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                                : "bg-purple-500/15 text-purple-400 border border-purple-500/30"
+                              tx.provider === "fonepay"
+                                ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
+                                : "bg-sky-500/15 text-sky-400 border border-sky-500/30"
                             }`}
                           >
                             {tx.provider}
