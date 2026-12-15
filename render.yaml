@@ -37,17 +37,19 @@ services:
       - key: CLOUDINARY_API_SECRET
         sync: false
 
-      # --- Transactional Email (Resend) ---
-      - key: RESEND_API_KEY
-        sync: false
-      - key: EMAIL_FROM
-        value: Soulmate <onboarding@resend.dev>
-
-      # --- Gmail SMTP (optional legacy fallback) ---
+      # --- Transactional Email (Gmail SMTP primary until custom domain is verified) ---
+      - key: EMAIL_PROVIDER
+        value: gmail
       - key: GMAIL_USER
         sync: false
       - key: GMAIL_APP_PASSWORD
         sync: false
+
+      # --- Resend (switch EMAIL_PROVIDER=resend after verifying a custom domain) ---
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: Soulmate <onboarding@resend.dev>
 
       # --- Networking / security ---
       # "soulmate-backend" was already taken on Render, so it assigned this
@@ -84,7 +86,10 @@ services:
         value: https://dev.khalti.com/api/v2
 
       # --- Google Sign-In ---
+      # Web OAuth Client ID + comma-separated Android OAuth Client IDs (local debug + EAS release)
       - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: ANDROID_GOOGLE_CLIENT_ID
         sync: false
 
       # --- WebRTC TURN / STUN (Audio/Video Calling) ---

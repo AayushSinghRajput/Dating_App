@@ -64,10 +64,11 @@ export async function sendEmail({ to, subject, text, html }) {
   };
 
   // Determine provider priority:
-  // If Gmail is configured and Resend is on the test domain (resend.dev),
-  // Gmail is preferred because resend.dev only allows sending to the single registered Resend account.
+  // 1. Explicit EMAIL_PROVIDER=gmail (or Resend still on sandbox resend.dev) uses Gmail SMTP first.
+  // 2. Otherwise (e.g. custom domain verified on Resend), Resend is primary with Gmail fallback.
+  const preferredProvider = (process.env.EMAIL_PROVIDER || "").trim().toLowerCase();
   const providers = [];
-  if (hasGmail && isResendSandbox) {
+  if (hasGmail && (preferredProvider === "gmail" || isResendSandbox)) {
     providers.push({ name: "gmail", fn: tryGmail });
     if (hasResend) providers.push({ name: "resend", fn: tryResend });
   } else {
