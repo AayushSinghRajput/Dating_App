@@ -23,7 +23,7 @@
 | **Do you provide a way for users to request that their data be deleted?** | **Yes** | Users can delete their data in-app (Settings ➔ Delete Account) or via web URL. |
 | **Add a link that users can use to request that their account and associated data be deleted:** | `https://soulmate-server-kx0e.onrender.com/delete-account` | Verified web form accessible to all users even without the app installed. |
 | **Does your app allow users to delete their account from within the app?** | **Yes** | Accessible in: `Settings ➔ Delete Account`. Typing `DELETE` permanently wipes account and assets. |
-| **Do you retain any data after account deletion?** | **No** | All user data, media, matches, and messages are permanently purged within 24–48 hours. |
+| **Do you retain any data after account deletion?** | **Yes** *(Financial & compliance records only)* | Profile, photos, matches, messages, notification tokens, reports, and recommendation logs are permanently purged. Only financial `Transaction` / purchase history records (and compliance/audit logs) are retained for tax, accounting, refund, and fraud-prevention obligations. |
 
 ---
 
@@ -46,9 +46,11 @@ Check the boxes for the following categories and data types:
   - [x] Photos (Profile gallery photos and selfie verification image)
 - [x] **Audio files**
   - [x] Voice or sound recordings (Voice intro/notes and peer-to-peer voice calling)
-- [x] **App info and performance**
-  - [x] Crash logs
-  - [x] Diagnostics
+- [x] **Financial info**
+  - [x] Purchase history (Subscription plans, transaction IDs, amounts, and payment provider receipts)
+- [ ] **App info and performance** *(Not collected in v1.0 — no crash-reporting or analytics SDK is bundled; check only if Sentry/Crashlytics is added later)*
+  - [ ] Crash logs
+  - [ ] Diagnostics
 - [x] **Device or other IDs**
   - [x] Device or other IDs (Expo Push Notification token and persistent device identifier)
 
@@ -160,15 +162,9 @@ When Google Play Console asks detailed questions for each checked data type, use
 
 ---
 
-### F. App Info and Performance
+### F. App Info and Performance *(Not Collected in v1.0)*
 
-#### 1. Crash logs & Diagnostics
-- **Collected or Shared?** ➔ **Collected**
-- **Is this data processed ephemerally?** ➔ **No** (Stored in error logs for diagnostic triage)
-- **Is this data required or optional?** ➔ **Required** (Built-in stability monitoring)
-- **Why is this data collected?**
-  - [x] **Analytics** (Tracking crash rates, app performance across Android devices)
-  - [x] **App functionality** (Bug fixing and reliability enhancements)
+> **Note:** As of v1.0, the app bundle does **not** include a third-party crash-reporting or diagnostics SDK (e.g., Sentry or Firebase Crashlytics). Leave **Crash logs** and **Diagnostics** unchecked in Google Play Console unless you integrate a crash/analytics SDK later.
 
 ---
 
@@ -181,6 +177,18 @@ When Google Play Console asks detailed questions for each checked data type, use
 - **Why is this data collected?**
   - [x] **App functionality** (Delivering push notifications for new matches, incoming messages, and VoIP call alerts)
   - [x] **Fraud prevention, security, and compliance** (Device fingerprinting to block banned devices and repeat offenders)
+
+---
+
+### H. Financial Info
+
+#### 1. Purchase history
+- **Collected or Shared?** ➔ **Collected** (Processed via authorized payment providers; card/bank credentials are never stored on our servers)
+- **Is this data processed ephemerally?** ➔ **No** (Stored as transaction records for subscription fulfillment, refund handling, and financial/tax compliance)
+- **Is this data required or optional?** ➔ **Optional / User can choose** (Only collected when the user chooses to purchase a paid subscription or feature)
+- **Why is this data collected?**
+  - [x] **App functionality** (Grants and manages active premium subscriptions and billing status)
+  - [x] **Fraud prevention, security, and compliance** (Prevents duplicate/replayed transactions and satisfies financial, tax, and audit requirements)
 
 ---
 
@@ -198,7 +206,7 @@ When Google Play Console asks detailed questions for each checked data type, use
 | **Messages** | In-app Messages | Yes | No | No | App Functionality, Safety & Moderation |
 | **Photos/Videos**| Photos | Yes | No | No | App Functionality, Photo Verification Badge |
 | **Audio** | Voice recordings / Calls | Yes | No | Mixed | App Functionality (Voice Notes & VoIP Calls) |
-| **App Info** | Crash logs & Diagnostics | Yes | No | No | Analytics, App Functionality |
+| **Financial Info** | Purchase history | Yes | No | No | App Functionality, Fraud Prevention & Compliance |
 | **Device IDs** | Push token / Device ID | Yes | No | No | Push Notifications, VoIP Alerts, Fraud Prevention |
 
 ---
@@ -207,4 +215,4 @@ When Google Play Console asks detailed questions for each checked data type, use
 - **Data Encryption**: All data is encrypted in transit over HTTPS/TLS and secure WebSockets (WSS).
 - **Data Sharing**: Zero user data is sold to data brokers or shared with third-party advertising networks.
 - **Account Deletion Link**: `https://soulmate-server-kx0e.onrender.com/delete-account`
-- **In-App Deletion**: Built-in at `Settings ➔ Delete Account`.
+- **In-App Deletion**: Built-in at `Settings ➔ Delete Account` (purges personal, social, media, and chat data; retains only financial `Transaction` records and compliance/audit logs).
