@@ -26,8 +26,9 @@ export const listTransactions = async (req, res) => {
     const userIds = matchingUsers.map((u) => u._id);
 
     filter.$or = [
-      { transactionId: { $regex: safeSearch, $options: "i" } },
-      { productId: { $regex: safeSearch, $options: "i" } },
+      { transactionUuid: { $regex: safeSearch, $options: "i" } },
+      { providerRef: { $regex: safeSearch, $options: "i" } },
+      { plan: { $regex: safeSearch, $options: "i" } },
       { user: { $in: userIds } },
     ];
   }

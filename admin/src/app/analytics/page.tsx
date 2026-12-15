@@ -244,7 +244,7 @@ export default function AnalyticsDashboardPage() {
                     {revenueData.providerBreakdown.map((p: any) => {
                       const totalRev = revenueData.totalRevenue || 1;
                       const pct = Math.round((p.revenue / totalRev) * 100);
-                      const isEsewa = p.provider?.toLowerCase().includes("esewa");
+                      const isFonepay = p.provider?.toLowerCase().includes("fonepay");
 
                       return (
                         <div key={p.provider} className="bg-slate-950/60 border border-slate-800 p-4 rounded-xl space-y-2">
@@ -252,7 +252,7 @@ export default function AnalyticsDashboardPage() {
                             <span className="font-bold text-white uppercase tracking-wider flex items-center gap-2">
                               <span
                                 className={`w-2.5 h-2.5 rounded-full ${
-                                  isEsewa ? "bg-emerald-400" : "bg-purple-400"
+                                  isFonepay ? "bg-rose-400" : "bg-sky-400"
                                 }`}
                               />
                               {p.provider}
@@ -262,7 +262,7 @@ export default function AnalyticsDashboardPage() {
                           <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
                             <div
                               style={{ width: `${pct}%` }}
-                              className={`h-full ${isEsewa ? "bg-emerald-500" : "bg-purple-500"}`}
+                              className={`h-full ${isFonepay ? "bg-rose-500" : "bg-sky-500"}`}
                             />
                           </div>
                           <div className="flex justify-between text-[11px] text-slate-500">

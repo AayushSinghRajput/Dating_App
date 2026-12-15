@@ -10,7 +10,7 @@ A production-grade, standalone administrative web application built with **Next.
 * **Users & Profiles (`/users`)**: Search dater accounts by username or email, view full profile information and photos, remove offending pictures, and ban/unban users with reason logging.
 * **Photo Verification Desk (`/verifications`)**: Side-by-side comparison of user-submitted live pose selfies against profile pictures with 1-click **"Approve Blue Badge"** or **"Reject Selfie"**.
 * **Reports & Moderation (`/reports`)**: Community safety desk to investigate user harassment, catfishing, or terms of service violations.
-* **Finances & Plans (`/transactions`)**: Complete transaction ledger for Nepali payment gateways (**eSewa** and **Khalti**), tracking realized GMV in NPR and subscription states.
+* **Finances & Plans (`/transactions`)**: Complete transaction ledger for payment gateways, tracking realized GMV in NPR and subscription states.
 * **Push Broadcasts (`/broadcasts`)**: Segmented push notification campaigns (All users, Unverified, Inactive for 7+ days, or Premium) with a live mobile lock screen preview.
 * **Algorithm & Weights (`/algorithm`)**: Transparency into candidate recommendation weights, exploration/diversity ratios, and a **Match Explainer Simulator** between any two user IDs.
 * **System Health (`/health`)**: Real-time heartbeat monitoring for Node.js runtime, V8 heap usage, MongoDB cluster connectivity, and live Socket.IO connection counts.
