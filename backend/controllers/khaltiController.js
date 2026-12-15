@@ -80,7 +80,21 @@ export const initiateKhaltiPayment = async (req, res) => {
 export const khaltiCallback = async (req, res) => {
   try {
     const { pidx, purchase_order_id } = req.query;
-    if (!pidx) return res.redirect(`${APP_REDIRECT_URL}?status=failed&provider=khalti`);
+    if (!pidx || !purchase_order_id) {
+      return res.redirect(`${APP_REDIRECT_URL}?status=failed&provider=khalti`);
+    }
+
+    const pendingTx = await Transaction.findOne({
+      transactionUuid: String(purchase_order_id),
+      provider: "khalti",
+    });
+    if (
+      !pendingTx ||
+      pendingTx.status !== "pending" ||
+      (pendingTx.providerRef && pendingTx.providerRef !== String(pidx))
+    ) {
+      return res.redirect(`${APP_REDIRECT_URL}?status=failed&provider=khalti`);
+    }
 
     const lookupRes = await fetch(`${KHALTI_BASE_URL}/epayment/lookup/`, {
       method: "POST",
@@ -88,18 +102,27 @@ export const khaltiCallback = async (req, res) => {
         "Content-Type": "application/json",
         Authorization: `Key ${KHALTI_SECRET_KEY}`,
       },
-      body: JSON.stringify({ pidx }),
+      body: JSON.stringify({ pidx: String(pidx) }),
     });
     const lookupData = await lookupRes.json();
 
-    if (lookupData.status !== "Completed") {
-      await Transaction.findOneAndUpdate({ transactionUuid: purchase_order_id }, { status: "failed" });
+    const expectedAmountPaisa = Math.round(Number(pendingTx.amount) * 100);
+    const amountMatches = Number(lookupData.total_amount) === expectedAmountPaisa;
+    const orderMatches =
+      !lookupData.purchase_order_id ||
+      lookupData.purchase_order_id === pendingTx.transactionUuid;
+
+    if (!lookupRes.ok || lookupData.status !== "Completed" || !amountMatches || !orderMatches) {
+      await Transaction.findOneAndUpdate(
+        { _id: pendingTx._id, status: "pending" },
+        { status: "failed" }
+      );
       return res.redirect(`${APP_REDIRECT_URL}?status=failed&provider=khalti`);
     }
 
     const transaction = await Transaction.findOneAndUpdate(
-      { transactionUuid: purchase_order_id, status: "pending" },
-      { status: "completed", providerRef: pidx },
+      { _id: pendingTx._id, status: "pending" },
+      { status: "completed", providerRef: String(pidx) },
       { new: true }
     );
 

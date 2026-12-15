@@ -22,7 +22,7 @@ Before starting the IARC questionnaire, complete the prerequisite declarations i
 ### B. Ads Declaration
 1. **Does your app contain ads?**
    - Select: **No, my app does not contain ads**
-   - *Reasoning*: Soulmate is an ad-free premium dating experience monetized exclusively via digital subscriptions (Soulmate VIP Pass, Super Likes, Boosts).
+   - *Reasoning*: Soulmate is an ad-free dating experience with no third-party ad networks (and no in-app checkout in the Play Store v1.0 `.aab` build).
 
 ### C. App Access (For Google Play App Reviewers)
 > **PRE-SUBMISSION ACTION REQUIRED:** Before submitting the app for review, create a real, active, 18+ verified test account in your production database and replace the placeholders below in Google Play Console (`App content ➔ App access`).
@@ -88,7 +88,7 @@ In **Policy and programs ➔ App content ➔ Content rating**, click **Start que
 | :--- | :---: | :--- |
 | **Does the app allow users to interact or exchange content with other users?** | **YES** | **Yes** — Users can chat, send voice notes, exchange photos, and make 1-on-1 audio/video calls with mutual matches. |
 | **Does the app share the user's current and precise physical location with other users?** | **YES** | **Yes** — The app calculates and shows approximate distance (km) between matched users and enables optional 24/7 Safety SOS live location sharing with emergency contacts. |
-| **Does the app allow users to purchase digital goods?** | **YES** | **Yes** — Users can purchase digital goods (Soulmate VIP Pass, Super Likes, and Profile Boosts). |
+| **Does the app allow users to purchase digital goods?** | **No** | **No** — The Play Store `.aab` build (`EXPO_PUBLIC_ENABLE_EXTERNAL_BILLING=false`) contains no in-app purchase or external checkout flow; it only displays membership status, daily quotas, and perks. |
 | **Does the app contain unrestricted web access (e.g., a web browser)?** | **No** | Web access is restricted solely to the legal web pages (Terms of Service, Privacy Policy, Account Deletion). |
 
 ---
@@ -99,11 +99,11 @@ Upon submitting the questionnaire, IARC will generate age ratings across all int
 
 | Rating Authority | Expected Rating | Badge / Descriptor |
 | :--- | :---: | :--- |
-| **ESRB** (North America) | **Mature 17+** | *Users Interact, In-Game Purchases, Location Sharing* |
-| **PEGI** (Europe) | **PEGI 18** | *Online Interactions, Digital Purchases* |
-| **USK** (Germany) | **USK 18** | *Users Interact, Commercial Offers* |
-| **ClassInd** (Brazil) | **18+** | *Interação de Usuários, Compras Digitais* |
-| **IARC Generic** (Global) | **18+** | *Users Interact, Shares Location, Digital Purchases* |
+| **ESRB** (North America) | **Mature 17+** | *Users Interact, Location Sharing* |
+| **PEGI** (Europe) | **PEGI 18** | *Online Interactions* |
+| **USK** (Germany) | **USK 18** | *Users Interact* |
+| **ClassInd** (Brazil) | **18+** | *Interação de Usuários* |
+| **IARC Generic** (Global) | **18+** | *Users Interact, Shares Location* |
 
 ---
 
