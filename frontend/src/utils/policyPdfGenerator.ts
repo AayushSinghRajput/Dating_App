@@ -76,7 +76,7 @@ export const SOULMATE_POLICY_SECTIONS: PolicySectionData[] = [
     highlights: [
       "Incognito Mode: Browse in stealth mode where only people you've liked can discover you.",
       "Right to Access & Portability: Download a copy of your personal data archive.",
-      "Right to Erasure: Permanent account deletion irreversibly scrubs your profile within 30 days.",
+      "Right to Erasure: Permanent account deletion irreversibly scrubs your profile, media, and messages (financial transaction records are retained only for legal/tax compliance).",
     ],
   },
   {
@@ -100,7 +100,7 @@ export const SOULMATE_POLICY_SECTIONS: PolicySectionData[] = [
     id: "9",
     title: "9. Data Retention Policy",
     content:
-      "We only retain your personal data for as long as your account is active. When you delete your account, your profile is immediately hidden, and all associated media, match histories, and chat logs are completely expunged within 30 days.",
+      "We retain your personal profile, media, and chat data only while your account is active. When you delete your account, your profile is immediately hidden and all associated media, match histories, and chat logs are permanently purged. Financial transaction and purchase history records (along with compliance/audit logs) are retained only as required for tax, accounting, refund, and fraud-prevention obligations.",
   },
   {
     id: "10",
@@ -222,7 +222,7 @@ export async function generateSoulmatePdfBytes(): Promise<string> {
     "1. Zero Sale of Personal Data: We never sell your photos, chat logs, or identity to brokers.",
     "2. Granular Stealth & Incognito: Browse completely hidden from discovery queues at will.",
     "3. End-to-End Chat Encryption: Intimate conversations are shielded with TLS 1.3 & AES-256.",
-    "4. Immediate Right to Erasure: Permanent account deletion completely purges all data in 30 days.",
+    "4. Immediate Right to Erasure: Permanent deletion purges personal data (retaining only required financial records).",
   ];
 
   let pillarY = 674;

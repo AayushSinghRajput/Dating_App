@@ -25,12 +25,13 @@ Before starting the IARC questionnaire, complete the prerequisite declarations i
    - *Reasoning*: Soulmate is an ad-free premium dating experience monetized exclusively via digital subscriptions (Soulmate VIP Pass, Super Likes, Boosts).
 
 ### C. App Access (For Google Play App Reviewers)
-Provide reviewer login credentials so Google testers can access all tabs without being blocked:
+> **PRE-SUBMISSION ACTION REQUIRED:** Before submitting the app for review, create a real, active, 18+ verified test account in your production database and replace the placeholders below in Google Play Console (`App content ➔ App access`).
+
 - **Access status**: **All or some functionality in my app is restricted**
 - **Instructions**:
   - **Account name**: `Google Play Reviewer`
-  - **Username / Email**: `reviewer@soulmate.dating` (or active test account phone/email)
-  - **Password / OTP**: `Reviewer123!` (or test bypass code)
+  - **Username / Email**: `[REPLACE WITH REAL PRODUCTION TEST ACCOUNT EMAIL]`
+  - **Password / OTP**: `[REPLACE WITH REAL TEST ACCOUNT PASSWORD]`
   - **Notes for Reviewer**: *"Dating application requires 18+ age verification. Please test discovery swipe cards, photo verification desk, real-time chat, and audio/video calling."*
 
 ### D. News Apps / Financial Features / COVID-19

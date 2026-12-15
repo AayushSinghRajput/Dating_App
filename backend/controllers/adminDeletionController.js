@@ -1,8 +1,7 @@
 import DeletionRequest from "../models/deletionRequestModel.js";
 import User from "../models/userModel.js";
 import Profile from "../models/profileModel.js";
-import Chat from "../models/chatModel.js";
-import Message from "../models/messageModel.js";
+import { purgeUserAccountData } from "../utils/accountPurge.js";
 import { logAdminAction } from "../utils/auditLogger.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 
@@ -118,23 +117,7 @@ export const approveDeletionRequest = async (req, res) => {
   const targetUserId = request.user?._id || request.user;
   const username = request.user?.username || "unknown";
 
-  // Purge user's profile
-  const profile = await Profile.findOne({ user: targetUserId });
-  if (profile) {
-    // Remove profile from other users' matches/likes/passes
-    await Profile.updateMany(
-      { $or: [{ matches: profile._id }, { likes: profile._id }, { passes: profile._id }] },
-      { $pull: { matches: profile._id, likes: profile._id, passes: profile._id } }
-    );
-    await Profile.deleteOne({ _id: profile._id });
-  }
-
-  // Purge or anonymize chats and messages
-  await Message.deleteMany({ sender: targetUserId });
-  await Chat.deleteMany({ participants: targetUserId });
-
-  // Delete the user record
-  await User.findByIdAndDelete(targetUserId);
+  await purgeUserAccountData(targetUserId);
 
   // Mark request as approved
   request.status = "approved";
