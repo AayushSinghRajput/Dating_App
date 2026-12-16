@@ -13,7 +13,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useTheme, ThemeMode } from "@/contexts/ThemeContext";
-import { EXTERNAL_BILLING_ENABLED } from "@/src/constants/billing";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { clearToken } from "@/services/apiClient";
 import { getProfile, Profile } from "@/services/profileService";
@@ -147,18 +146,12 @@ export default function Settings() {
   const preferenceItems: SettingItemConfig[] = [
     {
       id: "payment",
-      title: EXTERNAL_BILLING_ENABLED
-        ? t("settings.payment", "Payment & Subscriptions")
-        : "Plans & Membership",
-      subtitle: premium?.isPremium
-        ? "VIP Member active"
-        : EXTERNAL_BILLING_ENABLED
-          ? "Upgrade to VIP & unlock all features"
-          : "View membership status & daily quotas",
-      icon: "card",
+      title: "Membership & Perks",
+      subtitle: "Daily Boost, Super Likes & unlocked features",
+      icon: "sparkles",
       iconColor: "#d97706",
       iconBg: "rgba(217, 119, 6, 0.12)",
-      badge: premium?.isPremium ? "VIP Active" : undefined,
+      badge: "All-Access",
       badgeColor: "#854d0e",
       badgeBg: "#fef9c3",
       route: "/screen/PaymentSettings",
@@ -187,11 +180,11 @@ export default function Settings() {
     {
       id: "invite",
       title: t("settings.inviteFriends", "Invite Friends & Earn"),
-      subtitle: "Share your code for free Super Likes",
+      subtitle: "Share your code for bonus Super Likes",
       icon: "gift",
       iconColor: "#c026d3",
       iconBg: "rgba(192, 38, 211, 0.12)",
-      badge: "Free Perks",
+      badge: "+5 Super Likes",
       badgeColor: "#86198f",
       badgeBg: "#fae8ff",
       route: "/screen/ReferralProgram",
@@ -444,16 +437,10 @@ export default function Settings() {
                 </Pressable>
               )}
 
-              {premium?.isPremium ? (
-                <View style={[styles.vipPill, { backgroundColor: "#fef3c7" }]}>
-                  <Ionicons name="diamond" size={12} color="#d97706" />
-                  <Text style={styles.vipPillText}>VIP Member</Text>
-                </View>
-              ) : (
-                <View style={[styles.freePill, { backgroundColor: colors.surfaceAlt }]}>
-                  <Text style={[styles.freePillText, { color: colors.textSecondary }]}>Free Member</Text>
-                </View>
-              )}
+              <View style={[styles.vipPill, { backgroundColor: "#fef3c7" }]}>
+                <Ionicons name="sparkles" size={12} color="#d97706" />
+                <Text style={styles.vipPillText}>All-Access</Text>
+              </View>
             </View>
           </View>
 
@@ -462,7 +449,7 @@ export default function Settings() {
           </View>
         </Pressable>
 
-        {/* 2. Soulmate VIP Membership Banner */}
+        {/* 2. Soulmate All-Access Membership Banner */}
         <Pressable
           style={({ pressed }) => [
             styles.vipBannerOuter,
@@ -473,62 +460,28 @@ export default function Settings() {
             router.push("/screen/PaymentSettings");
           }}
         >
-          {premium?.isPremium ? (
-            <LinearGradient
-              colors={["#7c3aed", "#a855f7", "#ec4899"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.vipBanner}
-            >
-              <View style={styles.vipBannerContent}>
-                <View style={styles.vipBannerLeft}>
-                  <View style={styles.vipTag}>
-                    <Ionicons name="diamond" size={12} color="#ffffff" />
-                    <Text style={styles.vipTagText}>VIP PRIVILEGES ACTIVE</Text>
-                  </View>
-                  <Text style={styles.vipBannerTitle}>Soulmate VIP Member</Text>
-                  <Text style={styles.vipBannerSubtitle}>
-                    Enjoying unlimited swipes, daily boost, and 5 Super Likes
-                  </Text>
+          <LinearGradient
+            colors={["#d97706", "#f59e0b", "#e63946"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.vipBanner}
+          >
+            <View style={styles.vipBannerContent}>
+              <View style={styles.vipBannerLeft}>
+                <View style={styles.vipTag}>
+                  <Ionicons name="sparkles" size={12} color="#ffffff" />
+                  <Text style={styles.vipTagText}>ALL FEATURES UNLOCKED</Text>
                 </View>
-                <View style={styles.vipBannerAction}>
-                  <Text style={styles.vipActionText}>Manage</Text>
-                  <Ionicons name="chevron-forward" size={16} color="#ffffff" />
-                </View>
+                <Text style={styles.vipBannerTitle}>Soulmate All-Access</Text>
+                <Text style={styles.vipBannerSubtitle}>
+                  Unlimited Likes • 24h Profile Boost • {premium?.superLikesRemaining ?? 5} Super Likes Left
+                </Text>
               </View>
-            </LinearGradient>
-          ) : (
-            <LinearGradient
-              colors={["#d97706", "#f59e0b", "#e63946"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.vipBanner}
-            >
-              <View style={styles.vipBannerContent}>
-                <View style={styles.vipBannerLeft}>
-                  <View style={styles.vipTag}>
-                    <Ionicons name="sparkles" size={12} color="#ffffff" />
-                    <Text style={styles.vipTagText}>
-                      {EXTERNAL_BILLING_ENABLED ? "SPECIAL UPGRADE" : "MEMBERSHIP & QUOTAS"}
-                    </Text>
-                  </View>
-                  <Text style={styles.vipBannerTitle}>
-                    {EXTERNAL_BILLING_ENABLED ? "Unlock Soulmate VIP" : "Soulmate Membership"}
-                  </Text>
-                  <Text style={styles.vipBannerSubtitle}>
-                    {EXTERNAL_BILLING_ENABLED
-                      ? "Unlimited Likes • Daily Profile Boost • 5 Super Likes"
-                      : "Check your daily likes, Super Likes & membership perks"}
-                  </Text>
-                </View>
-                <View style={styles.upgradeBtn}>
-                  <Text style={styles.upgradeBtnText}>
-                    {EXTERNAL_BILLING_ENABLED ? "Upgrade" : "View"}
-                  </Text>
-                </View>
+              <View style={styles.upgradeBtn}>
+                <Text style={styles.upgradeBtnText}>Perks</Text>
               </View>
-            </LinearGradient>
-          )}
+            </View>
+          </LinearGradient>
         </Pressable>
 
         {/* 3. Section: Account & Security */}

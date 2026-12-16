@@ -24,6 +24,9 @@ export default function ReferralProgram() {
   const [loading, setLoading] = useState(true);
   const [referralCode, setReferralCode] = useState("");
   const [referralCount, setReferralCount] = useState(0);
+  const [bonusSuperLikes, setBonusSuperLikes] = useState(0);
+  const [bonusPerReferral, setBonusPerReferral] = useState(5);
+  const [inviteeBonus, setInviteeBonus] = useState(5);
 
   useEffect(() => {
     let mounted = true;
@@ -32,6 +35,9 @@ export default function ReferralProgram() {
         if (mounted) {
           setReferralCode(info.referralCode || "SOULMATE");
           setReferralCount(info.referralCount || 0);
+          setBonusSuperLikes(info.bonusSuperLikes ?? 0);
+          setBonusPerReferral(info.bonusPerReferral ?? 5);
+          setInviteeBonus(info.inviteeBonus ?? 5);
         }
       })
       .catch((error: any) => {
@@ -63,7 +69,7 @@ export default function ReferralProgram() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     try {
       await Share.share({
-        message: `Join me on Soulmate! Use my referral code ${referralCode} when signing up to unlock 3 days of FREE Premium perks together! 💕 Download on Google Play: https://play.google.com/store/apps/details?id=com.aayushsinghrajput.soulmate`,
+        message: `Join me on Soulmate! Use my referral code ${referralCode} when signing up to get ${inviteeBonus} bonus Super Likes each! 💕 Download on Google Play: https://play.google.com/store/apps/details?id=com.aayushsinghrajput.soulmate`,
       });
     } catch (error: any) {
       Toast.show({
@@ -104,13 +110,13 @@ export default function ReferralProgram() {
                   <Ionicons name="gift" size={24} color="#ffffff" />
                 </View>
                 <View style={styles.heroPill}>
-                  <Text style={styles.heroPillText}>GIVE 3 DAYS, GET 3 DAYS</Text>
+                  <Text style={styles.heroPillText}>GIVE {inviteeBonus}, GET {bonusPerReferral} SUPER LIKES</Text>
                 </View>
               </View>
 
               <Text style={styles.heroTitle}>Share the Love</Text>
               <Text style={styles.heroSubtitle}>
-                Dating is better together. Invite your single friends to Soulmate — when they join with your code, you both unlock 3 days of complimentary Premium!
+                Dating is better together. Invite your single friends to Soulmate — when they join with your code, you both receive {bonusPerReferral} bonus Super Likes that never expire!
               </Text>
             </LinearGradient>
           </View>
@@ -176,14 +182,14 @@ export default function ReferralProgram() {
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
             >
-              <View style={[styles.statIconWrap, { backgroundColor: "#d1fae5" }]}>
-                <Ionicons name="sparkles" size={20} color="#059669" />
+              <View style={[styles.statIconWrap, { backgroundColor: "#e0f2fe" }]}>
+                <Ionicons name="flash" size={20} color="#0284c7" />
               </View>
               <Text style={[styles.statNumber, { color: colors.text }]}>
-                {referralCount * 3}
+                {bonusSuperLikes}
               </Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-                Premium Days Earned
+                Bonus Super Likes Left
               </Text>
             </View>
           </View>
@@ -237,10 +243,10 @@ export default function ReferralProgram() {
               </View>
               <View style={styles.stepContent}>
                 <Text style={[styles.stepHeading, { color: colors.text }]}>
-                  Both unlock 3 days of Premium
+                  Both get {bonusPerReferral} Bonus Super Likes
                 </Text>
                 <Text style={[styles.stepDesc, { color: colors.textSecondary }]}>
-                  Enjoy unlimited right-swipes, see who likes you, and get priority profile exposure!
+                  Your bonus Super Likes never expire and automatically kick in whenever your 5 daily Super Likes run out!
                 </Text>
               </View>
             </View>

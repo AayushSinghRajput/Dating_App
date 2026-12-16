@@ -86,7 +86,7 @@ export const registerUser = async (req, res) => {
   });
 
   if (referrer) {
-    await applyReferralReward(referrer._id, { deviceId, hardwareFingerprint, ip });
+    await applyReferralReward(referrer._id, { deviceId, hardwareFingerprint, ip }, user._id);
   }
 
   const { token, refreshToken } = await issueSessionTokens(user);

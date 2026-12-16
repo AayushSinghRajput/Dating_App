@@ -1,72 +1,41 @@
 import Plan from "../models/planModel.js";
 import PlanTier from "../models/planTierModel.js";
+import { invalidateCache } from "../utils/cache.js";
 
 export const DEFAULT_TIERS = [
   {
     slug: "free",
-    name: "Free",
-    description: "Core dating experience with daily swipe limits.",
-    badgeText: "FREE",
-    accentColor: "#64748b",
+    name: "All-Access",
+    description: "Every dating feature unlocked for all members at zero cost.",
+    badgeText: "ALL-ACCESS",
+    accentColor: "#e63946",
     sortOrder: 0,
     isSystem: true,
     active: true,
   },
   {
     slug: "pro",
-    name: "Pro",
-    description: "Full access to all Free features plus unlimited swipes and priority visibility.",
-    badgeText: "MOST POPULAR",
+    name: "Pro (Legacy)",
+    description: "Legacy paid tier merged into the unified All-Access plan.",
+    badgeText: "LEGACY",
     accentColor: "#d97706",
     sortOrder: 1,
     isSystem: false,
-    active: true,
+    active: false,
   },
 ];
 
 export const DEFAULT_PLANS = [
   {
     planId: "free",
-    name: "Soulmate Free",
+    name: "Soulmate All-Access",
     tier: "free",
     billingInterval: "forever",
     durationDays: 0,
     price: 0,
     currency: "NPR",
     discountPercentage: 0,
-    description: "Start matching and chatting with people near you.",
-    perks: {
-      likesPerDay: 20,
-      superLikesPerDay: 1,
-      superLikesPerMonth: 30,
-      rewindsPerMonth: 0,
-      boostsPerDay: 0,
-      seeWhoLikedYou: false,
-      priorityMatches: false,
-      passportMode: false,
-      adFree: false,
-    },
-    features: [
-      { title: "20 Daily Likes", description: "Fresh likes reset every day at midnight", includedInFree: true },
-      { title: "1 Daily Super Like", description: "Stand out once a day before matching", includedInFree: true },
-      { title: "Unlimited Matches & Chat", description: "Message your matches anytime for free", includedInFree: true },
-      { title: "Basic Discovery Filters", description: "Filter by age, distance, and preferences", includedInFree: true },
-    ],
-    active: true,
-    isPopular: false,
-    isDefault: true,
-    sortOrder: 0,
-  },
-  {
-    planId: "pro_monthly",
-    name: "Soulmate Pro",
-    tier: "pro",
-    billingInterval: "monthly",
-    durationDays: 30,
-    price: 500,
-    currency: "NPR",
-    discountPercentage: 0,
-    description: "30 days of unlimited likes, boosts, and full visibility.",
+    description: "Every core dating feature unlocked for every member—no subscription required.",
     perks: {
       likesPerDay: 9999,
       superLikesPerDay: 5,
@@ -74,22 +43,23 @@ export const DEFAULT_PLANS = [
       rewindsPerMonth: 9999,
       boostsPerDay: 1,
       seeWhoLikedYou: true,
-      priorityMatches: true,
+      priorityMatches: false,
       passportMode: false,
       adFree: true,
     },
     features: [
-      { title: "Unlimited Likes", description: "Like as many profiles as you want with zero daily limits", includedInFree: false },
-      { title: "5 Super Likes Daily", description: "5x more chances to stand out on their feed", includedInFree: false },
-      { title: "See Who Liked You", description: "View everyone who already swiped right on you", includedInFree: false },
-      { title: "1 Daily Profile Boost", description: "Be a top profile in your area for 30 minutes", includedInFree: false },
-      { title: "Unlimited Rewinds", description: "Undo any accidental left swipe with one tap", includedInFree: false },
-      { title: "Ad-Free Experience", description: "Pure, uninterrupted dating with priority placement", includedInFree: false },
+      { title: "Unlimited Likes", description: "Like as many profiles as you want with zero daily limits", includedInFree: true },
+      { title: "5 Daily Super Likes", description: "Stand out on their feed — plus earn bonus Super Likes by inviting friends", includedInFree: true },
+      { title: "See Who Liked You", description: "View everyone who already swiped right on you", includedInFree: true },
+      { title: "1 Daily Profile Boost", description: "Be a top profile in your area for 30 minutes every 24 hours", includedInFree: true },
+      { title: "Unlimited Rewinds", description: "Undo any accidental left swipe with one tap", includedInFree: true },
+      { title: "Unlimited Matches & Chat", description: "Message, send voice notes, and video call your matches", includedInFree: true },
+      { title: "Ad-Free Experience", description: "Pure, uninterrupted dating with zero ads", includedInFree: true },
     ],
     active: true,
-    isPopular: true,
-    isDefault: false,
-    sortOrder: 1,
+    isPopular: false,
+    isDefault: true,
+    sortOrder: 0,
   },
 ];
 
@@ -115,9 +85,11 @@ export function ensureDefaultTiersAndPlans() {
             { upsert: true }
           );
         }
+        // Retire legacy pro tier if it was previously active
+        await PlanTier.updateOne({ slug: "pro", active: true }, { $set: { active: false } });
       }
 
-      const existingPlans = await Plan.find({}).select("planId").lean();
+      const existingPlans = await Plan.find({}).select("planId perks active").lean();
       const hasOnlyLegacyDefaults =
         existingPlans.length > 0 &&
         existingPlans.every((p) => LEGACY_DEFAULT_PLAN_IDS.includes(p.planId));
@@ -128,11 +100,37 @@ export function ensureDefaultTiersAndPlans() {
         }
         await Plan.insertMany(DEFAULT_PLANS);
       } else {
+        const unifiedFree = DEFAULT_PLANS[0];
+        const existingFree = existingPlans.find((p) => p.planId === "free");
+
+        // Upgrade legacy limited Free plan in-place to the unified All-Access perks
+        if (
+          existingFree &&
+          (!existingFree.perks?.seeWhoLikedYou ||
+            (existingFree.perks?.likesPerDay ?? 0) < 9999 ||
+            (existingFree.perks?.boostsPerDay ?? 0) < 1)
+        ) {
+          await Plan.updateOne(
+            { planId: "free" },
+            {
+              $set: {
+                name: unifiedFree.name,
+                description: unifiedFree.description,
+                perks: unifiedFree.perks,
+                features: unifiedFree.features,
+                active: true,
+                isDefault: true,
+              },
+            }
+          );
+        }
+
+        // Deactivate legacy paid plan so only the unified free plan is active
         await Plan.updateMany(
-          { "features.title": "Unlimited Right Swipes" },
-          { $set: { "features.$[elem].title": "Unlimited Likes" } },
-          { arrayFilters: [{ "elem.title": "Unlimited Right Swipes" }] }
+          { planId: { $in: ["pro_monthly", ...LEGACY_DEFAULT_PLAN_IDS] }, active: true },
+          { $set: { active: false, isPopular: false } }
         );
+        invalidateCache("plans:");
       }
     })().catch((err) => {
       seededPromise = null;

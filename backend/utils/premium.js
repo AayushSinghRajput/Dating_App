@@ -5,23 +5,23 @@ import { getOrFetch } from "./cache.js";
 
 const PLANS_CACHE_TTL_MS = 10 * 60 * 1000;
 
-export const FREE_DAILY_LIKES = 20;
-export const FREE_DAILY_SUPER_LIKES = 1;
+export const UNLIMITED_THRESHOLD = 9999;
+export const FREE_DAILY_LIKES = UNLIMITED_THRESHOLD;
+export const FREE_DAILY_SUPER_LIKES = 5;
 export const PREMIUM_DAILY_SUPER_LIKES = 5;
 export const BOOST_DURATION_MINUTES = 30;
 export const BOOST_COOLDOWN_HOURS = 24;
-export const UNLIMITED_THRESHOLD = 9999;
 
-const BASE_FREE_PERKS = {
+export const BASE_FREE_PERKS = {
   likesPerDay: FREE_DAILY_LIKES,
   superLikesPerDay: FREE_DAILY_SUPER_LIKES,
-  superLikesPerMonth: 30,
-  rewindsPerMonth: 0,
-  boostsPerDay: 0,
-  seeWhoLikedYou: false,
+  superLikesPerMonth: 150,
+  rewindsPerMonth: UNLIMITED_THRESHOLD,
+  boostsPerDay: 1,
+  seeWhoLikedYou: true,
   priorityMatches: false,
   passportMode: false,
-  adFree: false,
+  adFree: true,
 };
 
 function mergePerks(freePerks = {}, paidPerks = {}) {

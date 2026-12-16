@@ -67,6 +67,8 @@ export interface PremiumStatus {
   likesUsedToday: number;
   likesRemaining: number | null;
   superLikesUsedToday: number;
+  dailySuperLikesRemaining?: number;
+  bonusSuperLikes?: number;
   superLikesRemaining: number;
   boostedUntil: string | null;
   boostActive: boolean;

@@ -3,6 +3,11 @@ import { BASE_URL, fetchWithTimeout, getToken } from "./apiClient";
 export interface ReferralInfo {
   referralCode: string;
   referralCount: number;
+  bonusSuperLikes?: number;
+  bonusPerReferral?: number;
+  inviteeBonus?: number;
+  bonusSuperLikesEarned?: number;
+  maxReferralRewards?: number;
 }
 
 export const getReferralInfo = async (): Promise<ReferralInfo> => {

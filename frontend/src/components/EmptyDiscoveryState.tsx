@@ -21,7 +21,6 @@ import { getMatches, rewindLastSwipe, MatchProfile } from "@/services/matchServi
 import { createOrGetChat } from "@/services/chatService";
 import { radius } from "@/src/theme/radius";
 import { getImageSource } from "@/src/utils/imageSource";
-import { EXTERNAL_BILLING_ENABLED } from "@/src/constants/billing";
 
 interface EmptyDiscoveryStateProps {
   onRefresh: () => void;
@@ -104,20 +103,11 @@ export default function EmptyDiscoveryState({
       });
       onRefresh();
     } catch (err: any) {
-      if (err.message?.includes("Premium")) {
-        Toast.show({
-          type: "info",
-          text1: "Rewind is a Premium feature",
-          text2: EXTERNAL_BILLING_ENABLED ? "Tap to upgrade" : "Tap to view plans",
-          onPress: () => router.push("/screen/PaymentSettings"),
-        });
-      } else {
-        Toast.show({
-          type: "error",
-          text1: t("discovery.couldNotRewind", "Could not rewind"),
-          text2: err?.message || "No recent swipes to undo.",
-        });
-      }
+      Toast.show({
+        type: "error",
+        text1: t("discovery.couldNotRewind", "Could not rewind"),
+        text2: err?.message || "No recent swipes to undo.",
+      });
     } finally {
       setRewinding(false);
     }

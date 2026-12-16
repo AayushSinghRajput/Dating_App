@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import Toast from "react-native-toast-message";
 import { getPremiumStatus, activateBoost, PremiumStatus } from "@/services/paymentService";
 import { rewindLastSwipe } from "@/services/matchService";
-import { EXTERNAL_BILLING_ENABLED } from "@/src/constants/billing";
+
+interface UsePremiumActionsOptions {
+  onRewindSuccess?: () => void;
+}
 
 // Shared Boost/Rewind logic, used by any entry point (header action sheet,
-// discovery toolbar, etc.) so the premium-gate behavior stays consistent.
-export function usePremiumActions() {
+// discovery toolbar, etc.).
+export function usePremiumActions(options: UsePremiumActionsOptions = {}) {
+  const { onRewindSuccess } = options;
   const router = useRouter();
   const [status, setStatus] = useState<PremiumStatus | null>(null);
   const [rewinding, setRewinding] = useState(false);
@@ -17,25 +21,32 @@ export function usePremiumActions() {
     getPremiumStatus().then(setStatus).catch(() => {});
   }, []);
 
-  useEffect(() => {
-    loadStatus();
-  }, [loadStatus]);
+  useFocusEffect(
+    useCallback(() => {
+      loadStatus();
+    }, [loadStatus])
+  );
 
-  const goPremium = useCallback(() => router.push("/screen/PaymentSettings"), [router]);
+  const goPerks = useCallback(() => router.push("/screen/PaymentSettings"), [router]);
 
   const handleRewind = useCallback(async () => {
     if (rewinding) return;
     setRewinding(true);
     try {
       await rewindLastSwipe();
-      Toast.show({ type: "success", text1: "Last swipe undone" });
+      Toast.show({
+        type: "success",
+        text1: "Last swipe undone",
+        text2: onRewindSuccess ? "Profile restored to your feed." : undefined,
+      });
+      onRewindSuccess?.();
     } catch (error: any) {
-      if (error.message?.includes("Premium")) {
+      if (error.message?.includes("unavailable")) {
         Toast.show({
           type: "info",
-          text1: "Rewind is a Premium feature",
-          text2: EXTERNAL_BILLING_ENABLED ? "Tap to upgrade" : "Tap to view plans",
-          onPress: goPremium,
+          text1: "Rewind unavailable",
+          text2: "Tap to view your perks",
+          onPress: goPerks,
         });
       } else {
         Toast.show({ type: "error", text1: "Couldn't rewind", text2: error.message });
@@ -43,7 +54,7 @@ export function usePremiumActions() {
     } finally {
       setRewinding(false);
     }
-  }, [rewinding, goPremium]);
+  }, [rewinding, goPerks, onRewindSuccess]);
 
   const handleBoost = useCallback(async () => {
     if (boosting) return;
@@ -53,20 +64,15 @@ export function usePremiumActions() {
       Toast.show({ type: "success", text1: "Boost activated!", text2: "You're getting priority visibility for 30 minutes." });
       loadStatus();
     } catch (error: any) {
-      if (error.message?.includes("Premium")) {
-        Toast.show({
-          type: "info",
-          text1: "Boost is a Premium feature",
-          text2: EXTERNAL_BILLING_ENABLED ? "Tap to upgrade" : "Tap to view plans",
-          onPress: goPremium,
-        });
-      } else {
-        Toast.show({ type: "error", text1: "Couldn't boost", text2: error.message });
-      }
+      Toast.show({
+        type: error.message?.includes("24 hours") ? "info" : "error",
+        text1: error.message?.includes("24 hours") ? "Boost cooldown active" : "Couldn't boost",
+        text2: error.message,
+      });
     } finally {
       setBoosting(false);
     }
-  }, [boosting, loadStatus, goPremium]);
+  }, [boosting, loadStatus]);
 
-  return { status, rewinding, boosting, handleRewind, handleBoost };
+  return { status, rewinding, boosting, handleRewind, handleBoost, goPerks, loadStatus };
 }

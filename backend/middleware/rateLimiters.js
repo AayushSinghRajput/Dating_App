@@ -17,3 +17,12 @@ export const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many attempts. Please try again in a few minutes." },
 });
+
+// Anti-bot backstop for swipe endpoints now that daily likes are unlimited.
+export const swipeLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Slow down a bit before swiping again." },
+});

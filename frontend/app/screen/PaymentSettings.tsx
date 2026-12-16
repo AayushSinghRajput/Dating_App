@@ -21,8 +21,6 @@ import {
   SubscriptionPlan,
 } from "@/services/paymentService";
 import DetailHeader from "@/src/components/ui/DetailHeader";
-import { formatDate } from "@/src/utils/dateFormatters";
-import { EXTERNAL_BILLING_ENABLED } from "@/src/constants/billing";
 
 interface BenefitRowItem {
   id: string;
@@ -32,6 +30,8 @@ interface BenefitRowItem {
   color: string;
 }
 
+const UNLIMITED_THRESHOLD = 9999;
+
 function buildPlanBenefits(plan: SubscriptionPlan): BenefitRowItem[] {
   if (plan.features && plan.features.length > 0) {
     const palette: { icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
@@ -40,7 +40,8 @@ function buildPlanBenefits(plan: SubscriptionPlan): BenefitRowItem[] {
       { icon: "heart-circle", color: "#ec4899" },
       { icon: "rocket", color: "#8b5cf6" },
       { icon: "arrow-undo", color: "#f59e0b" },
-      { icon: "shield-checkmark", color: "#10b981" },
+      { icon: "chatbubbles", color: "#10b981" },
+      { icon: "shield-checkmark", color: "#059669" },
     ];
     return plan.features.map((f, idx) => ({
       id: `${plan.planId}_f_${idx}`,
@@ -55,9 +56,12 @@ function buildPlanBenefits(plan: SubscriptionPlan): BenefitRowItem[] {
   const rows: BenefitRowItem[] = [
     {
       id: "likes",
-      title: perks.likesPerDay >= 9999 ? "Unlimited Likes" : `${perks.likesPerDay ?? 20} Daily Likes`,
+      title:
+        perks.likesPerDay >= UNLIMITED_THRESHOLD
+          ? "Unlimited Likes"
+          : `${perks.likesPerDay ?? 20} Daily Likes`,
       desc:
-        perks.likesPerDay >= 9999
+        perks.likesPerDay >= UNLIMITED_THRESHOLD
           ? "Like as many profiles as you want with zero daily limits"
           : "Fresh daily likes reset every day at midnight",
       icon: "infinite",
@@ -65,8 +69,8 @@ function buildPlanBenefits(plan: SubscriptionPlan): BenefitRowItem[] {
     },
     {
       id: "super_likes",
-      title: `${perks.superLikesPerDay ?? 1} Super Like${(perks.superLikesPerDay ?? 1) === 1 ? "" : "s"} Daily`,
-      desc: "Stand out with a glowing badge and notification on their feed",
+      title: `${perks.superLikesPerDay ?? 5} Super Like${(perks.superLikesPerDay ?? 5) === 1 ? "" : "s"} Daily`,
+      desc: "Stand out on their feed — plus earn bonus Super Likes by inviting friends",
       icon: "flash",
       color: "#0284c7",
     },
@@ -85,7 +89,7 @@ function buildPlanBenefits(plan: SubscriptionPlan): BenefitRowItem[] {
     rows.push({
       id: "boost",
       title: `${perks.boostsPerDay} Daily Profile Boost`,
-      desc: "Be the top profile in your area for 30 mins (up to 10x views)",
+      desc: "Be a top profile in your area for 30 minutes every 24 hours",
       icon: "rocket",
       color: "#8b5cf6",
     });
@@ -93,7 +97,10 @@ function buildPlanBenefits(plan: SubscriptionPlan): BenefitRowItem[] {
   if ((perks.rewindsPerMonth ?? 0) > 0) {
     rows.push({
       id: "rewind",
-      title: perks.rewindsPerMonth >= 9999 ? "Unlimited Rewinds" : `${perks.rewindsPerMonth} Monthly Rewinds`,
+      title:
+        perks.rewindsPerMonth >= UNLIMITED_THRESHOLD
+          ? "Unlimited Rewinds"
+          : `${perks.rewindsPerMonth} Monthly Rewinds`,
       desc: "Accidentally swiped left? Take it back anytime with one tap",
       icon: "arrow-undo",
       color: "#f59e0b",
@@ -102,8 +109,8 @@ function buildPlanBenefits(plan: SubscriptionPlan): BenefitRowItem[] {
   if (perks.adFree) {
     rows.push({
       id: "ads",
-      title: "Zero Ads & Interruptions",
-      desc: "Pure, uninterrupted dating focused purely on chemistry",
+      title: "Ad-Free Experience",
+      desc: "Pure, uninterrupted dating with zero ads",
       icon: "shield-checkmark",
       color: "#10b981",
     });
@@ -118,32 +125,21 @@ export default function PaymentSettings() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<PremiumStatus | null>(null);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
-  const [selectedPlanId, setSelectedPlanId] = useState<string>("pro_monthly");
   const [boosting, setBoosting] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
       const [statusData, plansData] = await Promise.all([
-        getPremiumStatus(),
-        getActivePlans().catch(() => ({ plans: [], tiers: [] })),
+        getPremiumStatus(true),
+        getActivePlans(true).catch(() => ({ plans: [], tiers: [] })),
       ]);
       setStatus(statusData);
-      const activePlans = plansData.plans || [];
-      setPlans(activePlans);
-
-      const paid = activePlans.filter((p) => p.price > 0);
-      if (paid.length > 0) {
-        setSelectedPlanId((prev) =>
-          paid.some((p) => p.planId === prev)
-            ? prev
-            : (paid.find((p) => p.isPopular) || paid[0]).planId
-        );
-      }
+      setPlans(plansData.plans || []);
     } catch (error: any) {
-      console.warn("[PaymentSettings] Failed to load subscription data:", error);
+      console.warn("[PaymentSettings] Failed to load membership data:", error);
       Toast.show({
         type: "error",
-        text1: "Failed to Load Subscription",
+        text1: "Failed to Load Perks",
         text2: error?.message || "Please check your network connection.",
       });
     }
@@ -155,67 +151,33 @@ export default function PaymentSettings() {
     }, [loadData])
   );
 
-  const freePlan = useMemo(
+  const unifiedPlan = useMemo<SubscriptionPlan>(
     () =>
-      plans.find((p) => p.tier === "free" || p.price === 0) || {
-        _id: "fallback_free",
+      plans.find((p) => p.planId === "free" || p.isDefault || p.tier === "free") || {
+        _id: "fallback_all_access",
         planId: "free",
-        name: "Soulmate Free",
+        name: "Soulmate All-Access",
         tier: "free",
         billingInterval: "forever",
         durationDays: 0,
         price: 0,
         currency: "NPR",
         discountPercentage: 0,
-        description: "Start matching and chatting with people near you.",
-        perks: {
-          likesPerDay: 20,
-          superLikesPerDay: 1,
-          rewindsPerMonth: 0,
-          boostsPerDay: 0,
-          seeWhoLikedYou: false,
-          priorityMatches: false,
-          passportMode: false,
-          adFree: false,
-        },
-        active: true,
-        isPopular: false,
-      },
-    [plans]
-  );
-  const paidPlans = useMemo(() => {
-    const activePaid = plans.filter((p) => p.price > 0);
-    if (activePaid.length > 0) return activePaid;
-    return [
-      {
-        _id: "fallback_pro",
-        planId: "pro_monthly",
-        name: "Soulmate Pro",
-        tier: "pro",
-        billingInterval: "monthly",
-        durationDays: 30,
-        price: 500,
-        currency: "NPR",
-        discountPercentage: 0,
-        description: "30 days of unlimited likes, boosts, and full visibility.",
+        description: "Every core dating feature unlocked for every member.",
         perks: {
           likesPerDay: 9999,
           superLikesPerDay: 5,
           rewindsPerMonth: 9999,
           boostsPerDay: 1,
           seeWhoLikedYou: true,
-          priorityMatches: true,
+          priorityMatches: false,
           passportMode: false,
           adFree: true,
         },
         active: true,
-        isPopular: true,
+        isPopular: false,
       },
-    ];
-  }, [plans]);
-  const selectedPaidPlan = useMemo(
-    () => paidPlans.find((p) => p.planId === selectedPlanId) || paidPlans[0] || null,
-    [paidPlans, selectedPlanId]
+    [plans]
   );
 
   const handleBack = () => {
@@ -243,8 +205,8 @@ export default function PaymentSettings() {
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       Toast.show({
-        type: "error",
-        text1: "Could Not Activate Boost",
+        type: error?.message?.includes("24 hours") ? "info" : "error",
+        text1: error?.message?.includes("24 hours") ? "Boost Cooldown Active" : "Could Not Activate Boost",
         text2: error?.message || "Please try again later.",
       });
     } finally {
@@ -252,27 +214,21 @@ export default function PaymentSettings() {
     }
   };
 
-  const activePaidPlan = useMemo(
-    () =>
-      paidPlans.find((p) => p.planId === status?.currentPlan) ||
-      selectedPaidPlan ||
-      paidPlans[0] ||
-      null,
-    [paidPlans, status?.currentPlan, selectedPaidPlan]
-  );
+  const perksList = useMemo(() => buildPlanBenefits(unifiedPlan), [unifiedPlan]);
+  const hasUnlimitedLikes =
+    status?.likesRemaining === null ||
+    (status?.perks?.likesPerDay ?? unifiedPlan.perks.likesPerDay) >= UNLIMITED_THRESHOLD;
+  const bonusSuperLikes = status?.bonusSuperLikes ?? 0;
 
-  const activeTotalDays = activePaidPlan?.durationDays || 30;
-  const daysRemaining = status?.daysRemaining ?? 0;
-  const progressPercent = Math.min(100, Math.max(4, Math.round((daysRemaining / activeTotalDays) * 100)));
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <DetailHeader title="Plans & Subscriptions" onBack={handleBack} />
+      <DetailHeader title="Membership & Perks" onBack={handleBack} />
 
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={colors.accent} />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-            Loading plans & membership...
+            Loading your perks & quotas...
           </Text>
         </View>
       ) : (
@@ -281,327 +237,204 @@ export default function PaymentSettings() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {status?.isPremium ? (
-            /* 1. ACTIVE PRO MEMBER STATE */
-            <View>
-              <View style={styles.heroOuter}>
-                <LinearGradient
-                  colors={["#b45309", "#d97706", "#e63946"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.heroCard}
-                >
-                  <View style={styles.heroTopRow}>
-                    <View style={styles.heroBadge}>
-                      <Ionicons name="diamond" size={24} color="#ffffff" />
-                    </View>
-                    <View style={styles.vipPill}>
-                      <Text style={styles.vipPillText}>
-                        {(activePaidPlan?.name || "SOULMATE PRO").toUpperCase()} ACTIVE
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text style={styles.heroTitle}>You&apos;re on {activePaidPlan?.name || "Soulmate Pro"}</Text>
-                  <Text style={styles.heroSubtitle}>
-                    All Free and Pro superpowers are unlocked—unlimited likes, 5 daily Super Likes, See Who Liked You, Rewinds, and Daily Boosts.
-                  </Text>
-
-                  <View style={styles.expiryBadge}>
-                    <Ionicons name="time-outline" size={14} color="#ffffff" />
-                    <Text style={styles.expiryText}>
-                      {daysRemaining} {daysRemaining === 1 ? "day" : "days"} left • Expires {formatDate(status.premiumExpiresAt)}
-                    </Text>
-                  </View>
-
-                  {/* 30-day cycle progress bar */}
-                  <View style={styles.cycleTrack}>
-                    <View style={[styles.cycleFill, { width: `${progressPercent}%` }]} />
-                  </View>
-                </LinearGradient>
+          {/* 1. Unified All-Access Hero */}
+          <View style={styles.heroOuter}>
+            <LinearGradient
+              colors={["#b45309", "#d97706", "#e63946"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.heroCard}
+            >
+              <View style={styles.heroTopRow}>
+                <View style={styles.heroBadge}>
+                  <Ionicons name="sparkles" size={24} color="#ffffff" />
+                </View>
+                <View style={styles.vipPill}>
+                  <Text style={styles.vipPillText}>ALL-ACCESS UNLOCKED</Text>
+                </View>
               </View>
 
-              {/* Boost Feature Card */}
-              <View
-                style={[
-                  styles.boostCard,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                <View style={styles.boostTopRow}>
-                  <View style={[styles.boostIconWrap, { backgroundColor: "#ede9fe" }]}>
-                    <Ionicons name="rocket" size={24} color="#8b5cf6" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.boostTitle, { color: colors.text }]}>
-                      Daily Profile Boost
-                    </Text>
-                    <Text style={[styles.boostDesc, { color: colors.textSecondary }]}>
-                      {status.boostActive
-                        ? "Your boost is currently active! Dating profiles are viewing you first."
-                        : "Ready to be the top profile in your area for 30 minutes?"}
-                    </Text>
-                  </View>
-                </View>
+              <Text style={styles.heroTitle}>{unifiedPlan.name || "Soulmate All-Access"}</Text>
+              <Text style={styles.heroSubtitle}>
+                Every core dating feature is included for free—unlimited likes, 5 daily Super Likes, See Who Liked You, unlimited Rewinds, and a Boost every 24 hours.
+              </Text>
+            </LinearGradient>
+          </View>
 
-                {status.boostActive ? (
-                  <View style={styles.activeBoostBadge}>
-                    <Ionicons name="flash" size={16} color="#10b981" />
-                    <Text style={styles.activeBoostText}>BOOST ACTIVE NOW</Text>
-                  </View>
-                ) : (
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.activateBoostBtn,
-                      boosting && { opacity: 0.6 },
-                      pressed && !boosting && { transform: [{ scale: 0.99 }] },
-                    ]}
-                    onPress={handleActivateBoost}
-                    disabled={boosting}
-                  >
-                    <LinearGradient
-                      colors={["#8b5cf6", "#a855f7"]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={styles.boostGradient}
-                    >
-                      {boosting ? (
-                        <>
-                          <ActivityIndicator size="small" color="#ffffff" />
-                          <Text style={styles.boostBtnText}>Activating...</Text>
-                        </>
-                      ) : (
-                        <>
-                          <Ionicons name="rocket-outline" size={18} color="#ffffff" />
-                          <Text style={styles.boostBtnText}>Activate Daily Boost (30 mins)</Text>
-                        </>
-                      )}
-                    </LinearGradient>
-                  </Pressable>
-                )}
+          {/* 2. Today's Quotas */}
+          {status && (
+            <View
+              style={[
+                styles.usageCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.usageHeaderRow}>
+                <Text style={[styles.usageHeading, { color: colors.text }]}>
+                  Today&apos;s Quotas
+                </Text>
+                <Text style={[styles.usageResetNotice, { color: colors.textSecondary }]}>
+                  Daily limits reset at midnight
+                </Text>
               </View>
 
-              {/* Active Pro Privileges List */}
-              {activePaidPlan && (
+              <View style={styles.usagePillGrid}>
                 <View
                   style={[
-                    styles.perksCard,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
+                    styles.quotaBox,
+                    { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
                   ]}
                 >
-                  <Text style={[styles.perksHeading, { color: colors.text }]}>
-                    Active {activePaidPlan.name} Privileges
+                  <View style={styles.quotaHeaderRow}>
+                    <View style={[styles.quotaIconWrap, { backgroundColor: "rgba(230, 57, 70, 0.12)" }]}>
+                      <Ionicons name="heart" size={16} color="#e63946" />
+                    </View>
+                    <Text style={[styles.quotaNumber, { color: colors.text }]}>
+                      {hasUnlimitedLikes ? "∞" : (status.likesRemaining ?? 0)}
+                    </Text>
+                  </View>
+                  <Text style={[styles.quotaLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {hasUnlimitedLikes ? "Unlimited Likes" : "Likes Remaining"}
                   </Text>
-
-                  {buildPlanBenefits(activePaidPlan).map((benefit) => (
-                    <View key={benefit.id} style={styles.perkRow}>
-                      <View style={[styles.perkIconBox, { backgroundColor: `${benefit.color}15` }]}>
-                        <Ionicons name={benefit.icon} size={20} color={benefit.color} />
-                      </View>
-                      <View style={styles.perkTextWrap}>
-                        <Text style={[styles.perkTitle, { color: colors.text }]}>
-                          {benefit.title}
-                        </Text>
-                        {!!benefit.desc && (
-                          <Text style={[styles.perkDesc, { color: colors.textSecondary }]}>
-                            {benefit.desc}
-                          </Text>
-                        )}
-                      </View>
-                      <Ionicons name="checkmark-circle" size={20} color="#10b981" />
-                    </View>
-                  ))}
                 </View>
-              )}
-            </View>
-          ) : (
-            /* 2. FREE MEMBER UPGRADE FLOW */
-            <View>
-              {/* Today's Free Quota */}
-              {status && (
+
                 <View
                   style={[
-                    styles.usageCard,
-                    { backgroundColor: colors.surface, borderColor: colors.border, marginTop: 14 },
+                    styles.quotaBox,
+                    { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
                   ]}
                 >
-                  <View style={styles.usageHeaderRow}>
-                    <Text style={[styles.usageHeading, { color: colors.text }]}>
-                      Today&apos;s Free Quota
-                    </Text>
-                    <Text style={[styles.usageResetNotice, { color: colors.textSecondary }]}>
-                      Resets midnight
+                  <View style={styles.quotaHeaderRow}>
+                    <View style={[styles.quotaIconWrap, { backgroundColor: "rgba(2, 132, 199, 0.12)" }]}>
+                      <Ionicons name="flash" size={16} color="#0284c7" />
+                    </View>
+                    <Text style={[styles.quotaNumber, { color: colors.text }]}>
+                      {status.superLikesRemaining ?? 0}
                     </Text>
                   </View>
-
-                  <View style={styles.usagePillGrid}>
-                    <View
-                      style={[
-                        styles.quotaBox,
-                        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                      ]}
-                    >
-                      <View style={styles.quotaHeaderRow}>
-                        <View style={[styles.quotaIconWrap, { backgroundColor: "rgba(230, 57, 70, 0.12)" }]}>
-                          <Ionicons name="heart" size={16} color="#e63946" />
-                        </View>
-                        <Text style={[styles.quotaNumber, { color: colors.text }]}>
-                          {status.likesRemaining ?? 0}
-                        </Text>
-                      </View>
-                      <Text style={[styles.quotaLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-                        Likes Remaining
-                      </Text>
-                    </View>
-
-                    <View
-                      style={[
-                        styles.quotaBox,
-                        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                      ]}
-                    >
-                      <View style={styles.quotaHeaderRow}>
-                        <View style={[styles.quotaIconWrap, { backgroundColor: "rgba(2, 132, 199, 0.12)" }]}>
-                          <Ionicons name="flash" size={16} color="#0284c7" />
-                        </View>
-                        <Text style={[styles.quotaNumber, { color: colors.text }]}>
-                          {status.superLikesRemaining ?? 0}
-                        </Text>
-                      </View>
-                      <Text style={[styles.quotaLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-                        Super Likes Left
-                      </Text>
-                    </View>
-                  </View>
+                  <Text style={[styles.quotaLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {bonusSuperLikes > 0
+                      ? `Super Likes (${bonusSuperLikes} bonus)`
+                      : "Super Likes Left"}
+                  </Text>
                 </View>
-              )}
-
-              {/* Free Plan Card (Clean Neutral Style) */}
-              {freePlan && (
-                <View
-                  style={[
-                    styles.freePlanCard,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
-                  ]}
-                >
-                  <View style={styles.freeCardTop}>
-                    <View style={{ flex: 1 }}>
-                      <View style={styles.freeBadgeRow}>
-                        <View style={[styles.currentPlanPill, { backgroundColor: colors.surfaceAlt }]}>
-                          <Text style={[styles.currentPlanPillText, { color: colors.textSecondary }]}>
-                            CURRENT PLAN
-                          </Text>
-                        </View>
-                      </View>
-                      <Text style={[styles.planTitle, { color: colors.text }]}>{freePlan.name}</Text>
-                      {!!freePlan.description && (
-                        <Text style={[styles.planSubtitle, { color: colors.textSecondary }]}>
-                          {freePlan.description}
-                        </Text>
-                      )}
-                    </View>
-                    <View style={styles.priceContainer}>
-                      <Text style={[styles.freePriceText, { color: colors.text }]}>
-                        Rs. {freePlan.price}
-                      </Text>
-                      <Text style={[styles.priceDuration, { color: colors.textSecondary }]}>
-                        / forever
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.freeBenefitsList}>
-                    {buildPlanBenefits(freePlan).map((b) => (
-                      <View key={b.id} style={styles.freeBenefitRow}>
-                        <Ionicons name="checkmark-circle-outline" size={16} color={colors.textSecondary} />
-                        <Text style={[styles.freeBenefitText, { color: colors.textSecondary }]}>
-                          {b.title}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              )}
-
-              {/* Dynamic Paid Plan Cards (Pro & Any Future Plans Added in Admin Panel) */}
-              {paidPlans.map((plan) => {
-                const isSelected = selectedPaidPlan?.planId === plan.planId;
-                const benefits = buildPlanBenefits(plan);
-
-                return (
-                  <Pressable
-                    key={plan._id}
-                    onPress={() => setSelectedPlanId(plan.planId)}
-                    style={[
-                      styles.planCard,
-                      {
-                        backgroundColor: colors.surface,
-                        borderColor: isSelected ? "#d97706" : colors.border,
-                      },
-                    ]}
-                  >
-                    {plan.isPopular && (
-                      <View style={styles.planHeaderTag}>
-                        <Text style={styles.planTagText}>MOST POPULAR</Text>
-                      </View>
-                    )}
-
-                    <View style={styles.planTop}>
-                      <View style={styles.planHeaderLeft}>
-                        <Text style={[styles.planTitle, { color: colors.text }]} numberOfLines={2}>
-                          {plan.name}
-                        </Text>
-                        <Text style={[styles.planSubtitle, { color: colors.textSecondary }]} numberOfLines={2}>
-                          {plan.description || `${plan.durationDays || 30} days of complete dating freedom`}
-                        </Text>
-                      </View>
-
-                      {EXTERNAL_BILLING_ENABLED && (
-                        <View style={styles.priceContainer}>
-                          <View style={styles.priceAmountRow}>
-                            <Text style={[styles.priceCurrency, { color: colors.accent }]}>
-                              {plan.currency === "NPR" ? "Rs." : plan.currency}
-                            </Text>
-                            <Text style={[styles.priceAmount, { color: colors.accent }]}>
-                              {plan.price}
-                            </Text>
-                          </View>
-                          <Text style={[styles.priceDuration, { color: colors.textSecondary }]}>
-                            / {plan.durationDays > 0 ? `${plan.durationDays} days` : plan.billingInterval}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-
-                    <Text style={[styles.inheritanceLabel, { color: "#d97706" }]}>
-                      Everything in Free, plus:
-                    </Text>
-
-                    <View style={styles.benefitsList}>
-                      {benefits.map((b) => (
-                        <View key={b.id} style={styles.benefitRow}>
-                          <View style={[styles.benefitIconWrap, { backgroundColor: `${b.color}15` }]}>
-                            <Ionicons name={b.icon} size={18} color={b.color} />
-                          </View>
-                          <View style={styles.benefitTextWrap}>
-                            <Text style={[styles.benefitName, { color: colors.text }]}>
-                              {b.title}
-                            </Text>
-                            {!!b.desc && (
-                              <Text style={[styles.benefitDesc, { color: colors.textSecondary }]}>
-                                {b.desc}
-                              </Text>
-                            )}
-                          </View>
-                          <Ionicons name="checkmark-circle" size={18} color="#10b981" />
-                        </View>
-                      ))}
-                    </View>
-                  </Pressable>
-                );
-              })}
+              </View>
             </View>
           )}
+
+          {/* 3. Daily Profile Boost (1 every 24h) */}
+          <View
+            style={[
+              styles.boostCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <View style={styles.boostTopRow}>
+              <View style={[styles.boostIconWrap, { backgroundColor: "#ede9fe" }]}>
+                <Ionicons name="rocket" size={24} color="#8b5cf6" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.boostTitle, { color: colors.text }]}>
+                  Daily Profile Boost
+                </Text>
+                <Text style={[styles.boostDesc, { color: colors.textSecondary }]}>
+                  {status?.boostActive
+                    ? "Your boost is currently active! Nearby profiles are seeing you first."
+                    : "Get top visibility in your area for 30 minutes (available once every 24 hours)."}
+                </Text>
+              </View>
+            </View>
+
+            {status?.boostActive ? (
+              <View style={styles.activeBoostBadge}>
+                <Ionicons name="flash" size={16} color="#10b981" />
+                <Text style={styles.activeBoostText}>BOOST ACTIVE NOW</Text>
+              </View>
+            ) : (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.activateBoostBtn,
+                  boosting && { opacity: 0.6 },
+                  pressed && !boosting && { transform: [{ scale: 0.99 }] },
+                ]}
+                onPress={handleActivateBoost}
+                disabled={boosting}
+              >
+                <LinearGradient
+                  colors={["#8b5cf6", "#a855f7"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.boostGradient}
+                >
+                  {boosting ? (
+                    <>
+                      <ActivityIndicator size="small" color="#ffffff" />
+                      <Text style={styles.boostBtnText}>Activating...</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Ionicons name="rocket-outline" size={18} color="#ffffff" />
+                      <Text style={styles.boostBtnText}>Activate 24h Boost (30 mins)</Text>
+                    </>
+                  )}
+                </LinearGradient>
+              </Pressable>
+            )}
+          </View>
+
+          {/* 4. Included Features */}
+          <View
+            style={[
+              styles.perksCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.perksHeading, { color: colors.text }]}>
+              Included for Every Member
+            </Text>
+
+            {perksList.map((benefit) => (
+              <View key={benefit.id} style={styles.perkRow}>
+                <View style={[styles.perkIconBox, { backgroundColor: `${benefit.color}15` }]}>
+                  <Ionicons name={benefit.icon} size={20} color={benefit.color} />
+                </View>
+                <View style={styles.perkTextWrap}>
+                  <Text style={[styles.perkTitle, { color: colors.text }]}>
+                    {benefit.title}
+                  </Text>
+                  {!!benefit.desc && (
+                    <Text style={[styles.perkDesc, { color: colors.textSecondary }]}>
+                      {benefit.desc}
+                    </Text>
+                  )}
+                </View>
+                <Ionicons name="checkmark-circle" size={20} color="#10b981" />
+              </View>
+            ))}
+          </View>
+
+          {/* 5. Earn Extra Super Likes via Referrals */}
+          <Pressable
+            style={({ pressed }) => [
+              styles.referralBanner,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+              pressed && { opacity: 0.9 },
+            ]}
+            onPress={() => router.push("/screen/ReferralProgram")}
+          >
+            <View style={[styles.perkIconBox, { backgroundColor: "rgba(192, 38, 211, 0.12)" }]}>
+              <Ionicons name="gift" size={20} color="#c026d3" />
+            </View>
+            <View style={styles.perkTextWrap}>
+              <Text style={[styles.perkTitle, { color: colors.text }]}>
+                Want Bonus Super Likes?
+              </Text>
+              <Text style={[styles.perkDesc, { color: colors.textSecondary }]}>
+                Invite friends with your code to earn extra Super Likes that never expire.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+          </Pressable>
         </ScrollView>
       )}
     </View>
@@ -647,30 +480,17 @@ const styles = StyleSheet.create({
   },
   vipPillText: { color: "#ffffff", fontSize: 10.5, fontWeight: "800", letterSpacing: 0.6 },
   heroTitle: { fontSize: 22, fontWeight: "800", color: "#ffffff", marginBottom: 6, letterSpacing: -0.3 },
-  heroSubtitle: { fontSize: 13.5, color: "rgba(255, 255, 255, 0.95)", lineHeight: 19, marginBottom: 14 },
-  expiryBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(0, 0, 0, 0.22)",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    alignSelf: "flex-start",
-  },
-  expiryText: { color: "#ffffff", fontSize: 12, fontWeight: "700" },
-  cycleTrack: {
-    marginTop: 12,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: "rgba(255, 255, 255, 0.25)",
-    overflow: "hidden",
-  },
-  cycleFill: {
-    height: "100%",
-    backgroundColor: "#ffffff",
-    borderRadius: 3,
-  },
+  heroSubtitle: { fontSize: 13.5, color: "rgba(255, 255, 255, 0.95)", lineHeight: 19 },
+  usageCard: { marginHorizontal: 16, marginBottom: 16, borderRadius: 18, borderWidth: 1, padding: 16, gap: 12 },
+  usageHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  usageHeading: { fontSize: 14, fontWeight: "800" },
+  usageResetNotice: { fontSize: 11.5, fontWeight: "600" },
+  usagePillGrid: { flexDirection: "row", gap: 10 },
+  quotaBox: { flex: 1, borderRadius: 14, borderWidth: 1, padding: 12, gap: 8 },
+  quotaHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  quotaIconWrap: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  quotaNumber: { fontSize: 19, fontWeight: "900" },
+  quotaLabel: { fontSize: 11.5, fontWeight: "600" },
   boostCard: {
     marginHorizontal: 16,
     marginBottom: 16,
@@ -703,84 +523,14 @@ const styles = StyleSheet.create({
   perkTextWrap: { flex: 1, gap: 2 },
   perkTitle: { fontSize: 14, fontWeight: "700" },
   perkDesc: { fontSize: 12, lineHeight: 16 },
-  usageCard: { marginHorizontal: 16, marginBottom: 16, borderRadius: 18, borderWidth: 1, padding: 16, gap: 12 },
-  usageHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  usageHeading: { fontSize: 14, fontWeight: "800" },
-  usageResetNotice: { fontSize: 11.5, fontWeight: "600" },
-  usagePillGrid: { flexDirection: "row", gap: 10 },
-  quotaBox: { flex: 1, borderRadius: 14, borderWidth: 1, padding: 12, gap: 8 },
-  quotaHeaderRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  quotaIconWrap: { width: 32, height: 32, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  quotaNumber: { fontSize: 19, fontWeight: "900" },
-  quotaLabel: { fontSize: 11.5, fontWeight: "600" },
-  freePlanCard: {
+  referralBanner: {
     marginHorizontal: 16,
-    marginBottom: 20,
+    marginBottom: 16,
     borderRadius: 18,
     borderWidth: 1,
     padding: 16,
-  },
-  freeCardTop: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: 12,
-    marginBottom: 12,
-  },
-  freeBadgeRow: { flexDirection: "row", marginBottom: 6 },
-  currentPlanPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  currentPlanPillText: { fontSize: 10, fontWeight: "800", letterSpacing: 0.5 },
-  freePriceText: { fontSize: 20, fontWeight: "900" },
-  freeBenefitsList: { gap: 8, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(150, 150, 150, 0.2)" },
-  freeBenefitRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  freeBenefitText: { fontSize: 13, fontWeight: "500" },
-  planCard: {
-    marginHorizontal: 16,
-    marginBottom: 18,
-    borderRadius: 22,
-    borderWidth: 2,
-    padding: 18,
-    position: "relative",
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  planHeaderTag: {
-    position: "absolute",
-    top: -12,
-    alignSelf: "center",
-    backgroundColor: "#d97706",
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-  },
-  planTagText: { color: "#ffffff", fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
-  planTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 6,
-    marginBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "rgba(150, 150, 150, 0.2)",
-    paddingBottom: 14,
-    gap: 8,
+    gap: 12,
   },
-  planHeaderLeft: { flex: 1, paddingRight: 6 },
-  planTitle: { fontSize: 17, fontWeight: "800", letterSpacing: -0.2 },
-  planSubtitle: { fontSize: 12, marginTop: 2 },
-  priceContainer: { alignItems: "flex-end", flexShrink: 0 },
-  priceAmountRow: { flexDirection: "row", alignItems: "baseline" },
-  priceCurrency: { fontSize: 13, fontWeight: "800", marginRight: 2 },
-  priceAmount: { fontSize: 26, fontWeight: "900", lineHeight: 30 },
-  priceDuration: { fontSize: 11, fontWeight: "600", marginTop: 1 },
-  inheritanceLabel: { fontSize: 12, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 12 },
-  benefitsList: { gap: 14, marginBottom: 18 },
-  benefitRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  benefitIconWrap: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  benefitTextWrap: { flex: 1, gap: 1 },
-  benefitName: { fontSize: 13.5, fontWeight: "700" },
-  benefitDesc: { fontSize: 11.5, lineHeight: 15 },
 });

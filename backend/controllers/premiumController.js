@@ -1,4 +1,5 @@
 import Profile from "../models/profileModel.js";
+import User from "../models/userModel.js";
 import {
   getUserPlanEntitlements,
   resetIfNewDay,
@@ -7,16 +8,17 @@ import {
   BOOST_COOLDOWN_HOURS,
 } from "../utils/premium.js";
 
-// @desc    Get the logged-in user's premium status and daily swipe quotas
+// @desc    Get the logged-in user's plan status, daily quotas, and bonus Super Likes
 // @route   GET /api/premium/status
 // @access  Private
 export const getPremiumStatus = async (req, res) => {
   const userId = req.user.id;
-  const [entitlements, profile] = await Promise.all([
+  const [entitlements, profile, user] = await Promise.all([
     getUserPlanEntitlements(userId),
     Profile.findOne({ user: userId }).select(
       "likesUsedToday likesDate superLikesUsedToday superLikesDate boostedUntil"
     ),
+    User.findById(userId).select("bonusSuperLikes").lean(),
   ]);
 
   if (profile) {
@@ -29,6 +31,8 @@ export const getPremiumStatus = async (req, res) => {
   const superLikeLimit = entitlements.perks.superLikesPerDay;
   const likesUsedToday = profile?.likesUsedToday || 0;
   const superLikesUsedToday = profile?.superLikesUsedToday || 0;
+  const dailySuperLikesRemaining = Math.max(0, superLikeLimit - superLikesUsedToday);
+  const bonusSuperLikes = Math.max(0, user?.bonusSuperLikes || 0);
   const boostedUntil = profile?.boostedUntil || null;
 
   res.status(200).json({
@@ -41,20 +45,22 @@ export const getPremiumStatus = async (req, res) => {
     likesUsedToday,
     likesRemaining: hasUnlimitedLikes ? null : Math.max(0, likesPerDay - likesUsedToday),
     superLikesUsedToday,
-    superLikesRemaining: Math.max(0, superLikeLimit - superLikesUsedToday),
+    dailySuperLikesRemaining,
+    bonusSuperLikes,
+    superLikesRemaining: dailySuperLikesRemaining + bonusSuperLikes,
     boostedUntil,
     boostActive: !!(boostedUntil && boostedUntil > new Date()),
   });
 };
 
-// @desc    Activate a temporary discovery boost (Pro/Premium only, once per cooldown window)
+// @desc    Activate a temporary discovery boost (once per 24h cooldown window)
 // @route   POST /api/premium/boost
 // @access  Private
 export const activateBoost = async (req, res) => {
   const userId = req.user.id;
   const entitlements = await getUserPlanEntitlements(userId);
-  if (!entitlements.isPremium && (entitlements.perks.boostsPerDay || 0) <= 0) {
-    return res.status(403).json({ message: "Boost is a Pro feature. Upgrade to boost your profile." });
+  if ((entitlements.perks.boostsPerDay || 0) <= 0) {
+    return res.status(403).json({ message: "Profile Boost is currently unavailable on your plan." });
   }
 
   const profile = await Profile.findOne({ user: userId });

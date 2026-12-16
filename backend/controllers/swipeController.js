@@ -1,4 +1,5 @@
 import Profile from "../models/profileModel.js";
+import User from "../models/userModel.js";
 import { sendNotification } from "../utils/notify.js";
 import { logEvent } from "../services/recommendation/eventLogger.js";
 import {
@@ -96,7 +97,7 @@ export const likeProfile = async (req, res) => {
 
   if (!updatedProfile) {
     return res.status(403).json({
-      message: `You've used all ${dailyLikeLimit} free likes for today. Upgrade to Pro for unlimited likes.`,
+      message: `You've used all ${dailyLikeLimit} daily likes for today. More unlock tomorrow.`,
       limitReached: true,
     });
   }
@@ -138,7 +139,7 @@ export const superLikeProfile = async (req, res) => {
     superLikeFilter.superLikesUsedToday = { $lt: dailyLimit };
   }
 
-  const updatedProfile = await Profile.findOneAndUpdate(
+  let updatedProfile = await Profile.findOneAndUpdate(
     superLikeFilter,
     {
       $inc: { superLikesUsedToday: 1 },
@@ -155,11 +156,38 @@ export const superLikeProfile = async (req, res) => {
     { new: true }
   );
 
+  // Fall back to persistent referral bonus Super Likes when today's daily quota is exhausted.
+  if (!updatedProfile) {
+    const bonusUser = await User.findOneAndUpdate(
+      { _id: currentUserId, bonusSuperLikes: { $gt: 0 } },
+      { $inc: { bonusSuperLikes: -1 } },
+      { new: true }
+    );
+    if (bonusUser) {
+      updatedProfile = await Profile.findOneAndUpdate(
+        { _id: currentProfile._id },
+        {
+          $addToSet: { likes: targetProfileId, superLikes: targetProfileId },
+          $set: {
+            lastSwipe: {
+              targetProfile: targetProfileId,
+              action: "like",
+              matched: false,
+              swipedAt: new Date(),
+            },
+          },
+        },
+        { new: true }
+      );
+      if (!updatedProfile) {
+        await User.updateOne({ _id: currentUserId }, { $inc: { bonusSuperLikes: 1 } });
+      }
+    }
+  }
+
   if (!updatedProfile) {
     return res.status(403).json({
-      message: entitlements.isPremium
-        ? "You've used all your Super Likes for today. More unlock tomorrow."
-        : "You're out of Super Likes for today. Upgrade to Pro for more.",
+      message: "You've used all your Super Likes for today. Invite friends to earn bonus Super Likes or check back tomorrow.",
       limitReached: true,
     });
   }
@@ -213,9 +241,9 @@ export const rewindLastSwipe = async (req, res) => {
   const currentUserId = req.user.id;
 
   const entitlements = await getUserPlanEntitlements(currentUserId);
-  if (!entitlements.isPremium && (entitlements.perks.rewindsPerMonth || 0) <= 0) {
+  if ((entitlements.perks.rewindsPerMonth || 0) <= 0) {
     return res.status(403).json({
-      message: "Rewind is a Pro feature. Upgrade to undo your last swipe.",
+      message: "Rewind is currently unavailable on your plan.",
     });
   }
 

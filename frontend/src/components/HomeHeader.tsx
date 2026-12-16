@@ -14,13 +14,19 @@ import { useLanguage } from "@/contexts/LanguageContext";
 
 const logo = require("../../assets/images/logo.png");
 
-export default function HomeHeader() {
+interface HomeHeaderProps {
+  onRewindSuccess?: () => void;
+}
+
+export default function HomeHeader({ onRewindSuccess }: HomeHeaderProps) {
   const router = useRouter();
   const { colors } = useTheme();
   const { t } = useLanguage();
   const { unreadCount } = useNotifications();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const { status, handleRewind, handleBoost } = usePremiumActions();
+  const { status, handleRewind, handleBoost, goPerks, loadStatus } = usePremiumActions({
+    onRewindSuccess,
+  });
 
   useEffect(() => {
     getProfile()
@@ -28,19 +34,43 @@ export default function HomeHeader() {
       .catch(() => {});
   }, []);
 
-  const openPremiumActions = () => {
+  const openQuickActions = () => {
+    loadStatus();
+
+    const isBoostActive = Boolean(
+      status?.boostActive &&
+        status?.boostedUntil &&
+        new Date(status.boostedUntil).getTime() > Date.now()
+    );
+    const remainingMinutes = isBoostActive && status?.boostedUntil
+      ? Math.max(1, Math.ceil((new Date(status.boostedUntil).getTime() - Date.now()) / 60000))
+      : 0;
+
+    const bonusCount = status?.bonusSuperLikes ?? 0;
+    const quotaSummary = status
+      ? `${status.superLikesRemaining ?? 5} Super Likes left${bonusCount > 0 ? ` (${bonusCount} bonus)` : ""}`
+      : undefined;
+
     showActionSheet({
-      title: t("homeHeader.getNoticed", "Get noticed"),
+      title: t("homeHeader.quickActions", "Quick Actions"),
+      message: quotaSummary,
       options: [
-        {
-          label: status?.boostActive
-            ? t("homeHeader.boostActive", "Boosted — priority visibility active")
-            : t("homeHeader.boostProfile", "⚡ Boost My Profile"),
-          onPress: handleBoost,
-        },
+        isBoostActive
+          ? {
+              label: `⚡ Boost Active (${remainingMinutes}m left)`,
+              onPress: goPerks,
+            }
+          : {
+              label: t("homeHeader.boostProfile", "⚡ Boost My Profile (30 min)"),
+              onPress: handleBoost,
+            },
         {
           label: t("homeHeader.rewindSwipe", "↩️ Rewind Last Swipe"),
           onPress: handleRewind,
+        },
+        {
+          label: t("homeHeader.viewPerks", "✨ View Perks & Super Likes"),
+          onPress: goPerks,
         },
       ],
     });
@@ -50,8 +80,8 @@ export default function HomeHeader() {
     {
       icon: status?.boostActive ? "flash" : "flash-outline",
       active: status?.boostActive,
-      onPress: openPremiumActions,
-      accessibilityLabel: "Boost or rewind",
+      onPress: openQuickActions,
+      accessibilityLabel: "Quick actions: boost, rewind, and perks",
     },
     {
       icon: "notifications-outline",

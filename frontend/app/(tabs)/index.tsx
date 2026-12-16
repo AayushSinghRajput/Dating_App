@@ -90,7 +90,7 @@ export default function Home() {
   return (
     <TabSwipeWrapper leftTab="/(tabs)/likes">
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <HomeHeader />
+        <HomeHeader onRewindSuccess={loadProfiles} />
         {users.length === 0 ? (
           <EmptyDiscoveryState onRefresh={onRefresh} refreshing={refreshing} />
         ) : (

@@ -108,6 +108,11 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    bonusSuperLikes: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     isAdmin: {
       type: Boolean,
       default: false,

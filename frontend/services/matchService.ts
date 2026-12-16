@@ -1,5 +1,6 @@
 import { BASE_URL, handleAuthFailure, getToken, fetchWithTimeout } from "./apiClient";
 import { getOrFetch, invalidateCache } from "./cache";
+import { invalidatePremiumStatusCache } from "./paymentService";
 
 const MATCHES_CACHE_KEY = "match:matches";
 const MATCHES_TTL_MS = 60 * 1000;
@@ -26,6 +27,7 @@ export const likeProfile = async (targetProfileId: string) => {
       throw new Error(data.message || "Failed to like profile");
     }
     const data = await response.json();
+    invalidatePremiumStatusCache();
     if (data?.matched || data?.isMatch || data?.match) {
       invalidateCache(MATCHES_CACHE_KEY);
     }
@@ -50,6 +52,7 @@ export const superLikeProfile = async (targetProfileId: string) => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || "Failed to send super like");
+    invalidatePremiumStatusCache();
     if (data?.matched || data?.isMatch || data?.match) {
       invalidateCache(MATCHES_CACHE_KEY);
     }
@@ -154,7 +157,7 @@ export interface LikedByProfile {
 
 export class UpgradeRequiredError extends Error {
   requiresUpgrade = true;
-  constructor(message = "Upgrade to Pro to access this feature.") {
+  constructor(message = "This feature is currently unavailable.") {
     super(message);
     this.name = "UpgradeRequiredError";
   }
@@ -169,7 +172,7 @@ export const getLikedByMe = async (): Promise<LikedByProfile[]> => {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 403 && data?.requiresUpgrade) {
-      throw new UpgradeRequiredError(data.message || "Upgrade to Pro to see who liked you.");
+      throw new UpgradeRequiredError(data.message || "Seeing who liked you is currently unavailable.");
     }
     throw new Error(data.message || "Failed to fetch who liked you");
   }
