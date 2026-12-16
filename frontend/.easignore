@@ -7,14 +7,14 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Android build outputs & caches (keep android source, ignore build artifacts)
-android/.gradle/
-android/build/
-android/app/build/
-android/app/.cxx/
-android/.idea/
-android/*.iml
-android/app/*.iml
+# Generated native folders (EAS runs clean expo prebuild from app.json & plugins)
+android/
+ios/
+
+# Secrets & local env
+.env
+firebase-service-account*.json
+*.log
 
 # Keys & Certificates
 *.orig.*

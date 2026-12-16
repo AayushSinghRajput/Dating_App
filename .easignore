@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Non-mobile workspace folders
+admin/
+backend/
+playstore_assets/
+.idea/
+.github/
+
+# Generated native folders (EAS runs clean expo prebuild from app.json & plugins)
+frontend/android/
+frontend/ios/
+
+# Expo
+frontend/.expo/
+frontend/dist/
+frontend/web-build/
+frontend/expo-env.d.ts
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+firebase-service-account*.json
+*.log
+
+# Keys & Certificates
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Debug & Metro
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# OS & TypeScript
+.DS_Store
+*.pem
+*.tsbuildinfo
