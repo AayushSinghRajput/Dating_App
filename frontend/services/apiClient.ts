@@ -131,10 +131,18 @@ export const handleAuthFailure = async (response: Response): Promise<boolean> =>
 export const fetchWithTimeout = async (
   url: string,
   options: RequestInit = {},
-  timeoutMs: number = 15000
+  timeoutMs: number = 30000
 ): Promise<Response> => {
+  const isAuthEndpoint =
+    url.includes("/api/auth/login") ||
+    url.includes("/api/auth/register") ||
+    url.includes("/api/auth/google") ||
+    url.includes("/api/auth/refresh") ||
+    url.includes("/api/auth/logout");
+  // Allow extra time on auth requests so cold starts on Render free tier don't abort login
+  const effectiveTimeoutMs = isAuthEndpoint ? Math.max(timeoutMs, 60000) : timeoutMs;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const timeoutId = setTimeout(() => controller.abort(), effectiveTimeoutMs);
   try {
     const deviceId = await getDeviceId().catch(() => "");
     const headers = new Headers(options.headers || {});
@@ -148,12 +156,6 @@ export const fetchWithTimeout = async (
       signal: controller.signal,
     });
     let res = res1;
-    const isAuthEndpoint =
-      url.includes("/api/auth/login") ||
-      url.includes("/api/auth/register") ||
-      url.includes("/api/auth/google") ||
-      url.includes("/api/auth/refresh") ||
-      url.includes("/api/auth/logout");
 
     if (res.status === 401 && !isAuthEndpoint) {
       const freshToken = await refreshAccessToken();
@@ -174,7 +176,7 @@ export const fetchWithTimeout = async (
     return res;
   } catch (error: any) {
     if (error.name === "AbortError") {
-      throw new Error(`Connection timed out (${timeoutMs / 1000}s). Server at ${BASE_URL} is unreachable.`);
+      throw new Error(`Connection timed out (${effectiveTimeoutMs / 1000}s). Server at ${BASE_URL} is unreachable.`);
     }
     throw error;
   } finally {

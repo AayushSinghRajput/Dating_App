@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Child Safety Standards (CSAE) — Soulmate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #e63946;
+      --primary-hover: #d62828;
+      --bg: #0f1117;
+      --card-bg: #181b24;
+      --border: #282d3d;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #ff4d6d;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 0;
+    }
+    header {
+      background: rgba(24, 27, 36, 0.8);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 16px 24px;
+    }
+    .nav-container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .logo-badge {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #e63946, #ff758f);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+    }
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--accent);
+    }
+    main {
+      max-width: 960px;
+      margin: 40px auto;
+      padding: 0 24px 80px;
+    }
+    .hero {
+      margin-bottom: 40px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(230, 57, 70, 0.15);
+      color: var(--accent);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 12px;
+      color: #fff;
+    }
+    .last-updated {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    h2 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: #fff;
+    }
+    p {
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      font-size: 15px;
+    }
+    ul {
+      list-style-position: inside;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      font-size: 15px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    li strong {
+      color: var(--text);
+    }
+    .warning-box {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-left: 4px solid var(--danger);
+      padding: 20px;
+      border-radius: 0 12px 12px 0;
+      margin: 20px 0;
+    }
+    .warning-box h3 {
+      color: var(--danger);
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .warning-box p {
+      color: var(--text);
+      margin-bottom: 0;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      h1 { font-size: 28px; }
+      .section-card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="/" class="logo">
+        <div class="logo-badge">♥</div>
+        <span>Soulmate</span>
+      </a>
+      <nav class="nav-links">
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+        <a href="/community-guidelines">Community Guidelines</a>
+        <a href="/child-safety" class="active">Child Safety</a>
+        <a href="/delete-account">Delete Account</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <span class="badge">Google Play Child Safety Compliance</span>
+      <h1>Child Safety Standards (CSAE)</h1>
+      <p class="last-updated">Last Updated: December 18, 2026 • Package: com.aayushsinghrajput.soulmate</p>
+    </div>
+
+    <div class="section-card">
+      <h2>1. Zero Tolerance for Child Sexual Abuse and Exploitation (CSAE)</h2>
+      <div class="warning-box">
+        <h3>Strictly Prohibited</h3>
+        <p>
+          Soulmate maintains an absolute <strong>zero-tolerance policy</strong> toward Child Sexual Abuse and Exploitation (CSAE) and Child Sexual Abuse Material (CSAM). Any account, content, or behavior that endangers, exploits, grooms, or abuses a minor is immediately banned and reported to the appropriate legal authorities.
+        </p>
+      </div>
+      <p>
+        Soulmate explicitly prohibits:
+      </p>
+      <ul>
+        <li>Creating, uploading, sharing, requesting, or transmitting Child Sexual Abuse Material (CSAM).</li>
+        <li>Grooming, sexualizing, coercing, extorting (sextortion), or trafficking minors.</li>
+        <li>Facilitating any form of Child Sexual Abuse and Exploitation (CSAE), whether on-platform or off-platform.</li>
+        <li>Creating an account while under the age of <strong>18</strong> or misrepresenting age to gain access to the platform.</li>
+      </ul>
+    </div>
+
+    <div class="section-card">
+      <h2>2. Strict 18+ Eligibility & Prevention</h2>
+      <p>
+        Soulmate is an adult-only dating application strictly restricted to users who are <strong>18 years of age or older</strong>.
+      </p>
+      <ul>
+        <li><strong>Age Gating:</strong> Date of birth verification is mandatory during onboarding; accounts below 18 are blocked from registering.</li>
+        <li><strong>Photo Moderation & Verification:</strong> Uploaded profile images are screened by automated Cloudinary moderation tools, and users may verify their identity with selfie verification.</li>
+        <li><strong>Account Termination:</strong> Accounts suspected or confirmed to belong to minors or to involve age misrepresentation are immediately suspended and permanently removed along with associated data.</li>
+      </ul>
+    </div>
+
+    <div class="section-card">
+      <h2>3. In-App Reporting & User Feedback</h2>
+      <p>
+        Users can report suspected underage users, CSAM, CSAE, or unsafe behavior directly inside the Soulmate app without notifying the reported user:
+      </p>
+      <ul>
+        <li><strong>Profile & Chat Reporting:</strong> Open any user profile or chat conversation, tap the menu/options icon, and select <strong>Report</strong>. Choose the relevant safety category and submit optional details.</li>
+        <li><strong>Instant Blocking:</strong> Users can immediately block any account from viewing their profile, sending messages, or initiating audio/video calls.</li>
+        <li><strong>In-App Safety Center:</strong> Access emergency resources and guidance anytime via <em>Settings ➔ Safety Center</em>.</li>
+      </ul>
+    </div>
+
+    <div class="section-card">
+      <h2>4. Moderation, Escalation & Law Enforcement Reporting</h2>
+      <p>
+        Soulmate complies with applicable child safety laws and Google Play Child Safety Standards:
+      </p>
+      <ul>
+        <li><strong>Rapid Review:</strong> All safety and CSAE reports are prioritized for urgent human moderation review within <strong>24 hours</strong> (and immediately upon escalation).</li>
+        <li><strong>Enforcement:</strong> Confirmed violations result in immediate content removal, permanent account and device bans, and preservation of relevant records as required by law.</li>
+        <li><strong>Mandatory Reporting:</strong> Where we have actual knowledge of CSAM or CSAE, we report it promptly to the relevant regional/national law enforcement authorities and the <strong>National Center for Missing &amp; Exploited Children (NCMEC)</strong> (or applicable local reporting bodies).</li>
+      </ul>
+    </div>
+
+    <div class="section-card">
+      <h2>5. Designated Child Safety Point of Contact</h2>
+      <p>
+        If you are a user, parent, guardian, researcher, or law enforcement representative with a child safety concern, CSAE report, or compliance inquiry regarding Soulmate, please contact our designated Child Safety Point of Contact:
+      </p>
+      <ul>
+        <li><strong>Email:</strong> <a href="mailto:soulmatelumi@gmail.com" style="color: var(--accent); font-weight: 600;">soulmatelumi@gmail.com</a> (Subject: <em>Urgent — Child Safety / CSAE Report</em>)</li>
+        <li><strong>Developer / Operator:</strong> Aayush Singh Rajput (Soulmate Dating App)</li>
+        <li><strong>App Package Name:</strong> <code>com.aayushsinghrajput.soulmate</code></li>
+      </ul>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Soulmate. All rights reserved. • <a href="/privacy" style="color: var(--text-muted);">Privacy Policy</a> • <a href="/terms" style="color: var(--text-muted);">Terms of Service</a> • <a href="/community-guidelines" style="color: var(--text-muted);">Community Guidelines</a> • <a href="/delete-account" style="color: var(--text-muted);">Delete Account</a></p>
+  </footer>
+</body>
+</html>
