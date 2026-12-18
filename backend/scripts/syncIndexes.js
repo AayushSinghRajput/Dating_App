@@ -6,7 +6,6 @@ import Chat from "../models/chatModel.js";
 import Message from "../models/messageModel.js";
 import Notification from "../models/notificationModel.js";
 import Report from "../models/reportModel.js";
-import Transaction from "../models/transactionModel.js";
 import RecommendationEvent from "../models/recommendationEventModel.js";
 import RecommendationImpression from "../models/recommendationImpressionModel.js";
 
@@ -19,7 +18,6 @@ const models = [
   { name: "Message", model: Message },
   { name: "Notification", model: Notification },
   { name: "Report", model: Report },
-  { name: "Transaction", model: Transaction },
   { name: "RecommendationEvent", model: RecommendationEvent },
   { name: "RecommendationImpression", model: RecommendationImpression },
 ];

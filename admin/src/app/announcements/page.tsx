@@ -415,8 +415,6 @@ export default function AnnouncementsPage() {
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
                     >
                       <option value="all">All App Users</option>
-                      <option value="free">Free Tier Only</option>
-                      <option value="premium">VIP Subscribers Only</option>
                       <option value="unverified">Unverified Only</option>
                     </select>
                   </div>
@@ -430,7 +428,7 @@ export default function AnnouncementsPage() {
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. ⚡ Weekend SuperLike Flash Sale (50% Off)"
+                    placeholder="e.g. ✨ New Feature: Photo Verification Now Live"
                     required
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
                   />
@@ -443,7 +441,7 @@ export default function AnnouncementsPage() {
                   <textarea
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="e.g. Upgrade to VIP Plus before Sunday midnight to get 10 free SuperLikes and unlimited rewinds."
+                    placeholder="e.g. Verify your profile in 60 seconds to earn your blue badge and get noticed faster."
                     rows={3}
                     required
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-rose-500"
@@ -459,7 +457,7 @@ export default function AnnouncementsPage() {
                       type="text"
                       value={ctaText}
                       onChange={(e) => setCtaText(e.target.value)}
-                      placeholder="e.g. Claim 50% Off"
+                      placeholder="e.g. Get Verified"
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
                     />
                   </div>
@@ -472,7 +470,7 @@ export default function AnnouncementsPage() {
                       type="text"
                       value={ctaLink}
                       onChange={(e) => setCtaLink(e.target.value)}
-                      placeholder="e.g. /screen/Subscriptions"
+                      placeholder="e.g. /screen/PhotoVerification"
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500 font-mono"
                     />
                   </div>

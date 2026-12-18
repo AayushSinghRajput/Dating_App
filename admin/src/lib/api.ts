@@ -103,11 +103,6 @@ export const adminApi = {
       ttlMs: ANALYTICS_TTL_MS,
       forceRefresh,
     }),
-  getRevenueAnalytics: (forceRefresh = false) =>
-    getOrFetch("analytics:revenue", () => fetchWithAuth("/api/admin/analytics/revenue"), {
-      ttlMs: ANALYTICS_TTL_MS,
-      forceRefresh,
-    }),
   getCohortAnalytics: (forceRefresh = false) =>
     getOrFetch("analytics:cohorts", () => fetchWithAuth("/api/admin/analytics/cohorts"), {
       ttlMs: ANALYTICS_TTL_MS,
@@ -193,16 +188,6 @@ export const adminApi = {
       body: JSON.stringify({ action, reason }),
     }),
 
-  // Transactions
-  getTransactions: (provider = "", status = "", search = "", page = 1) => {
-    const params = new URLSearchParams();
-    if (provider) params.append("provider", provider);
-    if (status) params.append("status", status);
-    if (search) params.append("search", search);
-    params.append("page", page.toString());
-    return fetchWithAuth(`/api/admin/transactions?${params.toString()}`);
-  },
-
   // Broadcasts
   sendBroadcast: (data: { title: string; body: string; target: string; customData?: any; filters?: any }) =>
     fetchWithAuth("/api/admin/broadcast", {
@@ -258,27 +243,6 @@ export const adminApi = {
     }),
   unfreezeUser: (userId: string) =>
     fetchWithAuth(`/api/admin/users/${userId}/unfreeze`, { method: "PATCH" }),
-
-  // Phase 1 — Subscription Management
-  getSubscriptions: (status = "all", search = "", page = 1) => {
-    const p = new URLSearchParams();
-    if (status && status !== "all") p.append("status", status);
-    if (search) p.append("search", search);
-    p.append("page", page.toString());
-    return fetchWithAuth(`/api/admin/subscriptions?${p.toString()}`);
-  },
-  updateSubscription: (userId: string, action: "extend" | "revoke", days?: number) =>
-    fetchWithAuth(`/api/admin/subscriptions/${userId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ action, days }),
-    }),
-
-  // Phase 1 — Refund Management
-  updateRefund: (transactionId: string, refundStatus: string, refundNote?: string) =>
-    fetchWithAuth(`/api/admin/transactions/${transactionId}/refund`, {
-      method: "PATCH",
-      body: JSON.stringify({ refundStatus, refundNote }),
-    }),
 
   // Phase 1 — Support Tickets
   getTickets: (params: { status?: string; priority?: string; category?: string; search?: string; page?: number }) => {
@@ -485,60 +449,6 @@ export const adminApi = {
     return res;
   },
 
-  // Phase 5 — Subscription Plans & Tier Master Table (Feature 26)
-  getPlanTiers: (forceRefresh = false) =>
-    getOrFetch("ref:plan-tiers", () => fetchWithAuth("/api/admin/plan-tiers"), {
-      ttlMs: REFERENCE_TTL_MS,
-      forceRefresh,
-    }),
-  createPlanTier: async (data: any) => {
-    const res = await fetchWithAuth("/api/admin/plan-tiers", {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
-    invalidateCache("ref:plan-tiers");
-    return res;
-  },
-  updatePlanTier: async (id: string, data: any) => {
-    const res = await fetchWithAuth(`/api/admin/plan-tiers/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    });
-    invalidateCache("ref:plan-tiers");
-    return res;
-  },
-  deletePlanTier: async (id: string) => {
-    const res = await fetchWithAuth(`/api/admin/plan-tiers/${id}`, { method: "DELETE" });
-    invalidateCache("ref:plan-tiers");
-    return res;
-  },
-  getPlans: (forceRefresh = false) =>
-    getOrFetch("ref:plans", () => fetchWithAuth("/api/admin/plans"), {
-      ttlMs: REFERENCE_TTL_MS,
-      forceRefresh,
-    }),
-  createPlan: async (data: any) => {
-    const res = await fetchWithAuth("/api/admin/plans", {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
-    invalidateCache("ref:plans");
-    return res;
-  },
-  updatePlan: async (id: string, data: any) => {
-    const res = await fetchWithAuth(`/api/admin/plans/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    });
-    invalidateCache("ref:plans");
-    return res;
-  },
-  deletePlan: async (id: string) => {
-    const res = await fetchWithAuth(`/api/admin/plans/${id}`, { method: "DELETE" });
-    invalidateCache("ref:plans");
-    return res;
-  },
-
   // Phase 5 — App Configuration & Global Limits (Feature 27)
   getAppConfig: (forceRefresh = false) =>
     getOrFetch("ref:config", () => fetchWithAuth("/api/admin/config"), {
@@ -551,34 +461,6 @@ export const adminApi = {
       body: JSON.stringify(data),
     });
     invalidateCache("ref:config");
-    return res;
-  },
-
-  // Phase 5 — Coupons & Promo Codes (Feature 28)
-  getCoupons: (forceRefresh = false) =>
-    getOrFetch("ref:coupons", () => fetchWithAuth("/api/admin/coupons"), {
-      ttlMs: REFERENCE_TTL_MS,
-      forceRefresh,
-    }),
-  createCoupon: async (data: any) => {
-    const res = await fetchWithAuth("/api/admin/coupons", {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
-    invalidateCache("ref:coupons");
-    return res;
-  },
-  updateCoupon: async (id: string, data: any) => {
-    const res = await fetchWithAuth(`/api/admin/coupons/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    });
-    invalidateCache("ref:coupons");
-    return res;
-  },
-  deleteCoupon: async (id: string) => {
-    const res = await fetchWithAuth(`/api/admin/coupons/${id}`, { method: "DELETE" });
-    invalidateCache("ref:coupons");
     return res;
   },
 

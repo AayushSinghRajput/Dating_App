@@ -4,7 +4,6 @@ import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
   TrendingUp,
-  DollarSign,
   Heart,
   Globe,
   Flame,
@@ -20,11 +19,10 @@ import { invalidateCache } from "@/lib/cache";
 
 export default function AnalyticsDashboardPage() {
   const [activeTab, setActiveTab] = useState<
-    "revenue" | "cohorts" | "funnel" | "geo" | "matchQuality" | "fatigue"
-  >("revenue");
+    "cohorts" | "funnel" | "geo" | "matchQuality" | "fatigue"
+  >("cohorts");
 
   const [loading, setLoading] = useState(true);
-  const [revenueData, setRevenueData] = useState<any>(null);
   const [cohortData, setCohortData] = useState<any>(null);
   const [funnelData, setFunnelData] = useState<any>(null);
   const [geoData, setGeoData] = useState<any>(null);
@@ -33,15 +31,12 @@ export default function AnalyticsDashboardPage() {
 
   const fetchTabAnalytics = useCallback(
     async (
-      tab: "revenue" | "cohorts" | "funnel" | "geo" | "matchQuality" | "fatigue",
+      tab: "cohorts" | "funnel" | "geo" | "matchQuality" | "fatigue",
       forceRefresh = false
     ) => {
       setLoading(true);
       try {
         switch (tab) {
-          case "revenue":
-            setRevenueData(await adminApi.getRevenueAnalytics(forceRefresh).catch(() => null));
-            break;
           case "cohorts":
             setCohortData(await adminApi.getCohortAnalytics(forceRefresh).catch(() => null));
             break;
@@ -90,7 +85,7 @@ export default function AnalyticsDashboardPage() {
     <div className="flex-1 flex flex-col bg-slate-950 text-slate-100 min-h-screen">
       <Header
         title="Business Intelligence & Analytics Hub"
-        description="Monitor platform monetization, cohort retention, conversion funnel, location heatmaps, and matchmaking health"
+        description="Monitor cohort retention, conversion funnel, location heatmaps, and matchmaking health"
       />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 max-w-7xl w-full mx-auto">
@@ -98,7 +93,6 @@ export default function AnalyticsDashboardPage() {
         <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-3 flex-wrap">
           <div className="flex items-center gap-1.5 overflow-x-auto bg-slate-900/90 border border-slate-800 p-1 rounded-2xl w-full md:w-auto">
             {[
-              { id: "revenue", label: "Revenue & MRR", icon: DollarSign },
               { id: "cohorts", label: "Cohort Retention", icon: Layers },
               { id: "funnel", label: "Conversion Funnel", icon: TrendingUp },
               { id: "geo", label: "Geo Heatmap", icon: Globe },
@@ -134,156 +128,7 @@ export default function AnalyticsDashboardPage() {
           </button>
         </div>
 
-        {/* 1. REVENUE & MONETIZATION SECTION */}
-        {activeTab === "revenue" && (
-          <div className="space-y-6">
-            {/* KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 relative overflow-hidden">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-                  Monthly Recurring Revenue (MRR)
-                </span>
-                <div className="text-2xl font-black text-emerald-400 mt-1">
-                  NPR {Number(revenueData?.mrr || 0).toLocaleString()}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1">
-                  ARR Run-Rate: NPR {Number(revenueData?.arr || 0).toLocaleString()}
-                </div>
-              </div>
-
-              <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 relative overflow-hidden">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-                  Total Gross Revenue
-                </span>
-                <div className="text-2xl font-black text-white mt-1">
-                  NPR {Number(revenueData?.totalRevenue || 0).toLocaleString()}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1">
-                  From {revenueData?.completedTransactions || 0} completed payments
-                </div>
-              </div>
-
-              <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 relative overflow-hidden">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-                  Active Premium Subscribers
-                </span>
-                <div className="text-2xl font-black text-amber-400 mt-1">
-                  {revenueData?.activeSubscribers || 0}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1">
-                  Paying active subscribers
-                </div>
-              </div>
-
-              <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 relative overflow-hidden">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-                  ARPPU / ARPU
-                </span>
-                <div className="text-2xl font-black text-sky-400 mt-1">
-                  NPR {revenueData?.arppu || 0}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-1">
-                  Per user ARPU: NPR {revenueData?.arpu || 0}
-                </div>
-              </div>
-            </div>
-
-            {/* Daily Revenue Chart & Provider Breakdown */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Daily Bar Chart */}
-              <div className="lg:col-span-8 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-white">Daily Revenue (Last 90 Days)</h3>
-                    <p className="text-xs text-slate-400">Completed purchases time series</p>
-                  </div>
-                  <span className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                    Live Payment Ledger
-                  </span>
-                </div>
-
-                {revenueData?.dailyRevenue?.length > 0 ? (
-                  <div className="h-64 flex items-end gap-1.5 pt-6 pb-2 overflow-x-auto">
-                    {revenueData.dailyRevenue.map((d: any) => {
-                      const maxRevenue = Math.max(...revenueData.dailyRevenue.map((r: any) => r.revenue), 1000);
-                      const heightPct = Math.max(10, Math.round((d.revenue / maxRevenue) * 100));
-
-                      return (
-                        <div key={d.date} className="flex-1 min-w-[28px] flex flex-col items-center gap-1 group relative">
-                          {/* Tooltip */}
-                          <div className="absolute -top-12 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-[10px] text-white whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-20 shadow-xl">
-                            <div>{d.date}</div>
-                            <div className="text-emerald-400 font-bold">NPR {d.revenue} ({d.count} sales)</div>
-                          </div>
-                          <div
-                            style={{ height: `${heightPct}%` }}
-                            className="w-full bg-gradient-to-t from-rose-600 to-rose-400 rounded-t-md group-hover:from-rose-500 group-hover:to-rose-300 transition-all shadow-sm"
-                          />
-                          <span className="text-[9px] text-slate-500 truncate w-full text-center">
-                            {d.date.slice(5)}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="h-64 flex flex-col items-center justify-center text-slate-500 text-xs border border-dashed border-slate-800 rounded-xl">
-                    <DollarSign className="w-8 h-8 text-slate-600 mb-2" />
-                    <span>No completed daily transactions recorded in the window.</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Payment Gateway Split */}
-              <div className="lg:col-span-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-4">
-                <h3 className="text-sm font-bold text-white">Payment Gateway Breakdown</h3>
-                <p className="text-xs text-slate-400">Transaction volume by provider</p>
-
-                {revenueData?.providerBreakdown?.length > 0 ? (
-                  <div className="space-y-4 pt-2">
-                    {revenueData.providerBreakdown.map((p: any) => {
-                      const totalRev = revenueData.totalRevenue || 1;
-                      const pct = Math.round((p.revenue / totalRev) * 100);
-                      const isFonepay = p.provider?.toLowerCase().includes("fonepay");
-
-                      return (
-                        <div key={p.provider} className="bg-slate-950/60 border border-slate-800 p-4 rounded-xl space-y-2">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                              <span
-                                className={`w-2.5 h-2.5 rounded-full ${
-                                  isFonepay ? "bg-rose-400" : "bg-sky-400"
-                                }`}
-                              />
-                              {p.provider}
-                            </span>
-                            <span className="font-semibold text-emerald-400">NPR {p.revenue}</span>
-                          </div>
-                          <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                            <div
-                              style={{ width: `${pct}%` }}
-                              className={`h-full ${isFonepay ? "bg-rose-500" : "bg-sky-500"}`}
-                            />
-                          </div>
-                          <div className="flex justify-between text-[11px] text-slate-500">
-                            <span>{p.count} transactions</span>
-                            <span>{pct}% of volume</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="p-8 text-center text-slate-500 text-xs">
-                    No gateway transactions recorded yet.
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 2. COHORT RETENTION SECTION */}
+        {/* 1. COHORT RETENTION SECTION */}
         {activeTab === "cohorts" && (
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-4">
             <div>

@@ -31,7 +31,7 @@ export const listDeletionRequests = async (req, res) => {
 
   const [requests, total, pendingCount] = await Promise.all([
     DeletionRequest.find(filter)
-      .populate("user", "username email createdAt banned isPremium lastActiveAt")
+      .populate("user", "username email createdAt banned lastActiveAt")
       .populate("resolvedBy", "username email")
       .sort({ createdAt: -1 })
       .skip((pageNum - 1) * pageSize)

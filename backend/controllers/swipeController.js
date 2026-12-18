@@ -47,7 +47,6 @@ async function finalizeLike(req, currentProfile, targetProfileId, notificationTy
  * Like a profile
  * - Adds targetProfileId to likes[]
  * - If the target has already liked you, create a match
- * - Free accounts are capped at FREE_DAILY_LIKES per day; Premium is unlimited
  */
 export const likeProfile = async (req, res) => {
   const { targetProfileId } = req.body;
@@ -115,7 +114,7 @@ export const likeProfile = async (req, res) => {
  * Super Like a profile
  * - Counts as a regular like (for matching) plus flags it in superLikes[]
  * - Sends a distinct "super_like" notification (unless it's already a match)
- * - Limited per day: FREE_DAILY_SUPER_LIKES for free accounts, more for Premium
+ * - Uses daily quota first, then falls back to persistent referral bonus Super Likes
  */
 export const superLikeProfile = async (req, res) => {
   const { targetProfileId } = req.body;
@@ -233,7 +232,7 @@ export const passProfile = async (req, res) => {
 
 /**
  * Rewind (undo) the logged-in user's most recent swipe.
- * - Premium-only feature
+ * - Available to all members
  * - Only the single most recent swipe can be undone
  * - If it had created a match, the match is broken on both sides
  */

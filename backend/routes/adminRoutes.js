@@ -1,7 +1,6 @@
 import express from "express";
 import {
   getAnalyticsSummary,
-  getRevenueAnalytics,
   getCohortAnalytics,
   getFunnelAnalytics,
   getGeoAnalytics,
@@ -16,8 +15,6 @@ import {
   getUserProfile,
   freezeUser,
   unfreezeUser,
-  listSubscriptions,
-  updateSubscription,
   toggleUserVerification,
   bulkUserAction,
   getInactiveUsersStats,
@@ -47,7 +44,6 @@ import {
 } from "../controllers/adminBotDetectionController.js";
 import { listVerifications, setVerificationStatus } from "../controllers/adminVerificationController.js";
 import { listReports, resolveReport } from "../controllers/adminReportController.js";
-import { listTransactions, updateRefundStatus } from "../controllers/adminTransactionController.js";
 import {
   sendBroadcastNotification,
   listBroadcastHistory,
@@ -78,25 +74,9 @@ import {
   deleteFeatureFlag,
 } from "../controllers/adminFeatureFlagController.js";
 import {
-  listPlans,
-  createPlan,
-  updatePlan,
-  deletePlan,
-  listPlanTiers,
-  createPlanTier,
-  updatePlanTier,
-  deletePlanTier,
-} from "../controllers/adminPlanController.js";
-import {
   getAppConfig,
   updateAppConfig,
 } from "../controllers/adminConfigController.js";
-import {
-  listCoupons,
-  createCoupon,
-  updateCoupon,
-  deleteCoupon,
-} from "../controllers/adminCouponController.js";
 import { exportUserData } from "../controllers/adminExportController.js";
 import { generateImpersonationSession } from "../controllers/adminImpersonationController.js";
 import { listAuditLogs } from "../controllers/adminAuditController.js";
@@ -149,7 +129,6 @@ router.get("/me", (req, res) => {
 });
 
 router.get("/analytics", getAnalyticsSummary);
-router.get("/analytics/revenue", getRevenueAnalytics);
 router.get("/analytics/cohorts", getCohortAnalytics);
 router.get("/analytics/funnel", getFunnelAnalytics);
 router.get("/analytics/geo", getGeoAnalytics);
@@ -175,10 +154,6 @@ router.post("/deletion-requests", createDeletionRequest);
 router.post("/deletion-requests/:id/approve", approveDeletionRequest);
 router.post("/deletion-requests/:id/reject", rejectDeletionRequest);
 
-// Subscriptions
-router.get("/subscriptions", listSubscriptions);
-router.patch("/subscriptions/:userId", updateSubscription);
-
 // Reports
 router.get("/reports", listReports);
 router.post("/reports/:reportId/resolve", resolveReport);
@@ -186,10 +161,6 @@ router.post("/reports/:reportId/resolve", resolveReport);
 // Verifications
 router.get("/verifications", listVerifications);
 router.post("/verifications/:userId/action", setVerificationStatus);
-
-// Transactions & Refunds
-router.get("/transactions", listTransactions);
-router.patch("/transactions/:transactionId/refund", updateRefundStatus);
 
 // Broadcasts
 router.post("/broadcast", sendBroadcastNotification);
@@ -259,25 +230,9 @@ router.post("/flags", requireAdminRole("superadmin"), createFeatureFlag);
 router.patch("/flags/:id", requireAdminRole("superadmin"), updateFeatureFlag);
 router.delete("/flags/:id", requireAdminRole("superadmin"), deleteFeatureFlag);
 
-// Subscription Plan Editor & Pricing Configurator (Feature 26)
-router.get("/plan-tiers", listPlanTiers);
-router.post("/plan-tiers", requireAdminRole("superadmin"), createPlanTier);
-router.patch("/plan-tiers/:id", requireAdminRole("superadmin"), updatePlanTier);
-router.delete("/plan-tiers/:id", requireAdminRole("superadmin"), deletePlanTier);
-router.get("/plans", listPlans);
-router.post("/plans", requireAdminRole("superadmin"), createPlan);
-router.patch("/plans/:id", requireAdminRole("superadmin"), updatePlan);
-router.delete("/plans/:id", requireAdminRole("superadmin"), deletePlan);
-
 // App Configuration & Global Limits (Feature 27)
 router.get("/config", getAppConfig);
 router.patch("/config", requireAdminRole("superadmin"), updateAppConfig);
-
-// Coupon / Promo Code Manager (Feature 28)
-router.get("/coupons", listCoupons);
-router.post("/coupons", createCoupon);
-router.patch("/coupons/:id", updateCoupon);
-router.delete("/coupons/:id", deleteCoupon);
 
 // GDPR Data Portability & User Data Export Tool (Feature 29)
 router.get("/users/:userId/export", exportUserData);

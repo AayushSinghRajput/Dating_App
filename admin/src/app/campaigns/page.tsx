@@ -34,26 +34,6 @@ interface Campaign {
 
 const TEMPLATE_PRESETS = [
   {
-    name: "🔥 Weekend Love Flash Sale (VIP 50% Off)",
-    subject: "🔥 This Weekend Only: 50% Off Soulmate VIP Plus",
-    previewText: "Unlock unlimited likes, rewinds, and see who liked your profile.",
-    segment: "free_users",
-    html: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; background: #0f172a; color: #f8fafc; border-radius: 16px; padding: 32px; border: 1px solid #1e293b;">
-  <div style="text-align: center; margin-bottom: 24px;">
-    <h1 style="color: #f43f5e; font-size: 28px; margin: 0; font-weight: 800; letter-spacing: -0.5px;">SOULMATE</h1>
-    <p style="color: #94a3b8; font-size: 14px; margin-top: 4px;">Find your spark this weekend</p>
-  </div>
-  <div style="background: linear-gradient(135deg, rgba(244,63,94,0.15), rgba(236,72,153,0.1)); border: 1px solid rgba(244,63,94,0.3); border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 24px;">
-    <h2 style="font-size: 22px; color: #ffffff; margin: 0 0 8px 0;">⚡ Flash Sale: 50% Off Premium</h2>
-    <p style="color: #cbd5e1; font-size: 14px; line-height: 1.5; margin: 0;">Upgrade now and see who has already liked you. Send priority SuperLikes that put you at the top of their deck.</p>
-    <div style="margin-top: 20px;">
-      <a href="https://soulmate.app/upgrade" style="background: linear-gradient(to right, #e11d48, #ec4899); color: #ffffff; text-decoration: none; padding: 12px 32px; border-radius: 999px; font-weight: 700; font-size: 14px; display: inline-block;">Claim 50% Off VIP</a>
-    </div>
-  </div>
-  <p style="color: #64748b; font-size: 12px; text-align: center; margin: 0;">Offer ends Sunday at 11:59 PM. Terms apply.</p>
-</div>`,
-  },
-  {
     name: "👋 Win-Back: Someone Liked You While You Were Away",
     subject: "👀 Someone liked your profile while you were away...",
     previewText: "Don't leave them waiting! Open Soulmate to see your new matches.",
@@ -196,7 +176,7 @@ export default function CampaignsPage() {
     <div className="flex-1 flex flex-col bg-slate-950 text-slate-100 min-h-screen">
       <Header
         title="Email Campaign Manager"
-        description="Design re-engagement win-back drips, VIP discount announcements, and safety broadcasts with live responsive HTML previews."
+        description="Design re-engagement win-back drips, product announcements, and safety broadcasts with live responsive HTML previews."
       />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 flex-1 max-w-7xl w-full mx-auto">
@@ -456,7 +436,7 @@ export default function CampaignsPage() {
                       type="text"
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
-                      placeholder="e.g. 50% Off Soulmate VIP Plus This Weekend Only"
+                      placeholder="e.g. Someone liked your profile while you were away..."
                       required
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
                     />
@@ -472,7 +452,6 @@ export default function CampaignsPage() {
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
                     >
                       <option value="all">All Members</option>
-                      <option value="free_users">Free Tier Users (Upsell)</option>
                       <option value="inactive">Inactive 60d+ (Win-back)</option>
                       <option value="unverified">Unverified Only</option>
                     </select>

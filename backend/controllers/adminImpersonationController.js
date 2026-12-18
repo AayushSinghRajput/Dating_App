@@ -49,7 +49,6 @@ export const generateImpersonationSession = async (req, res) => {
       _id: targetUser._id,
       username: targetUser.username,
       email: targetUser.email,
-      isPremium: targetUser.isPremium,
       frozen: targetUser.frozen,
       banned: targetUser.banned,
     },

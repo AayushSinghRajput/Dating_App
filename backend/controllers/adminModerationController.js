@@ -86,7 +86,7 @@ export const listModerationFlags = async (req, res) => {
 
   const [flags, total, pendingCount] = await Promise.all([
     ModerationFlag.find(filter)
-      .populate("user", "username email createdAt isPremium banned")
+      .populate("user", "username email createdAt banned")
       .populate("reviewedBy", "username email")
       .sort({ createdAt: -1 })
       .skip((pageNum - 1) * pageSize)

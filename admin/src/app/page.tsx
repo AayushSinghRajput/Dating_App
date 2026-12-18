@@ -222,7 +222,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Quick Operations Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <Link
             href="/verifications"
             className="group p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 hover:border-rose-500/50 transition-all flex flex-col justify-between"
@@ -262,27 +262,6 @@ export default function DashboardPage() {
             </div>
             <span className="mt-4 text-xs font-medium text-amber-400 group-hover:underline">
               Resolve Open Flags →
-            </span>
-          </Link>
-
-          <Link
-            href="/transactions"
-            className="group p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 hover:border-emerald-500/50 transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">
-                  Monetization
-                </span>
-                <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors" />
-              </div>
-              <h4 className="text-base font-bold text-white mb-1">Subscription & Payment Ledger</h4>
-              <p className="text-xs text-slate-400">
-                Audit transactions, track subscriber GMV, and reconcile payment gateways.
-              </p>
-            </div>
-            <span className="mt-4 text-xs font-medium text-emerald-400 group-hover:underline">
-              View Transactions →
             </span>
           </Link>
         </div>

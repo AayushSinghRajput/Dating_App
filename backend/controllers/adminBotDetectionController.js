@@ -11,7 +11,7 @@ export const getSuspiciousUsers = async (req, res) => {
   const threshold = parseInt(minScore, 10) || 30;
 
   const users = await User.find({ banned: false })
-    .select("username email createdAt lastActiveAt frozen isPremium")
+    .select("username email createdAt lastActiveAt frozen")
     .lean();
 
   const userIds = users.map((u) => u._id);

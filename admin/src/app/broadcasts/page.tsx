@@ -27,7 +27,6 @@ export default function BroadcastPage() {
   const [location, setLocation] = useState("");
   const [minAge, setMinAge] = useState<number | "">("");
   const [maxAge, setMaxAge] = useState<number | "">("");
-  const [tier, setTier] = useState("all");
   const [verified, setVerified] = useState("all");
   const [customScreen, setCustomScreen] = useState("");
 
@@ -71,7 +70,6 @@ export default function BroadcastPage() {
         location,
         minAge: minAge || undefined,
         maxAge: maxAge || undefined,
-        tier,
         verified,
       });
       setEstimateData(res);
@@ -88,7 +86,7 @@ export default function BroadcastPage() {
       handleEstimate();
     }, 400);
     return () => clearTimeout(timer);
-  }, [target, gender, location, minAge, maxAge, tier, verified]);
+  }, [target, gender, location, minAge, maxAge, verified]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,7 +118,6 @@ export default function BroadcastPage() {
           location,
           minAge: minAge || undefined,
           maxAge: maxAge || undefined,
-          tier,
           verified,
         },
         customData: customScreen ? { route: customScreen } : {},
@@ -142,7 +139,7 @@ export default function BroadcastPage() {
     <div className="flex-1 flex flex-col bg-slate-950 text-slate-100 min-h-screen">
       <Header
         title="Push Broadcast & Segmentation Engine"
-        description="Target specific dater cohorts by gender, age bracket, VIP status, and location with live audience estimation."
+        description="Target specific dater cohorts by gender, age bracket, verification status, and location with live audience estimation."
       />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 flex-1 max-w-7xl w-full mx-auto">
@@ -196,12 +193,11 @@ export default function BroadcastPage() {
                 <label className="block text-xs font-semibold text-slate-300 mb-2 uppercase tracking-wider">
                   Audience Lifecycle Preset
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {[
                     { id: "all", label: "All Daters", desc: "Every member" },
                     { id: "inactive", label: "Inactive 7d+", desc: "Re-engagement" },
                     { id: "unverified", label: "Unverified", desc: "No blue badge" },
-                    { id: "premium", label: "VIP Subscribers", desc: "Paid members" },
                   ].map((seg) => (
                     <button
                       type="button"
@@ -227,7 +223,7 @@ export default function BroadcastPage() {
                   <span>Granular Filter Attributes</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Gender Filter */}
                   <div>
                     <label className="block text-[11px] text-slate-400 mb-1">Gender</label>
@@ -240,20 +236,6 @@ export default function BroadcastPage() {
                       <option value="male">Male</option>
                       <option value="female">Female</option>
                       <option value="other">Other / Non-binary</option>
-                    </select>
-                  </div>
-
-                  {/* Tier Filter */}
-                  <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">Membership</label>
-                    <select
-                      value={tier}
-                      onChange={(e) => setTier(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-500"
-                    >
-                      <option value="all">Free & Premium</option>
-                      <option value="premium">Premium VIP Only</option>
-                      <option value="free">Free Tier Only</option>
                     </select>
                   </div>
 

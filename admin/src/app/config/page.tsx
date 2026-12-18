@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import {
   Save,
   CheckCircle,
-  Flame,
   Clock,
   Compass,
   ShieldAlert,
@@ -19,9 +18,6 @@ export default function AppConfigPage() {
   const [notification, setNotification] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Form states
-  const [freeDailySwipeLimit, setFreeDailySwipeLimit] = useState(50);
-  const [premiumDailySwipeLimit, setPremiumDailySwipeLimit] = useState(9999);
-  const [freeSuperLikesPerWeek, setFreeSuperLikesPerWeek] = useState(1);
   const [boostDurationMinutes, setBoostDurationMinutes] = useState(30);
   const [defaultDiscoveryRadiusKm, setDefaultDiscoveryRadiusKm] = useState(50);
   const [maxDiscoveryRadiusKm, setMaxDiscoveryRadiusKm] = useState(150);
@@ -35,9 +31,6 @@ export default function AppConfigPage() {
     try {
       const res = await adminApi.getAppConfig();
       const cfg = res.config || {};
-      setFreeDailySwipeLimit(cfg.freeDailySwipeLimit ?? 50);
-      setPremiumDailySwipeLimit(cfg.premiumDailySwipeLimit ?? 9999);
-      setFreeSuperLikesPerWeek(cfg.freeSuperLikesPerWeek ?? 1);
       setBoostDurationMinutes(cfg.boostDurationMinutes ?? 30);
       setDefaultDiscoveryRadiusKm(cfg.defaultDiscoveryRadiusKm ?? 50);
       setMaxDiscoveryRadiusKm(cfg.maxDiscoveryRadiusKm ?? 150);
@@ -63,9 +56,6 @@ export default function AppConfigPage() {
 
     try {
       await adminApi.updateAppConfig({
-        freeDailySwipeLimit: Number(freeDailySwipeLimit),
-        premiumDailySwipeLimit: Number(premiumDailySwipeLimit),
-        freeSuperLikesPerWeek: Number(freeSuperLikesPerWeek),
         boostDurationMinutes: Number(boostDurationMinutes),
         defaultDiscoveryRadiusKm: Number(defaultDiscoveryRadiusKm),
         maxDiscoveryRadiusKm: Number(maxDiscoveryRadiusKm),
@@ -87,7 +77,7 @@ export default function AppConfigPage() {
     <div className="flex-1 flex flex-col bg-slate-950 text-slate-100 min-h-screen">
       <Header
         title="App Configuration & Global Dating Limits"
-        description="Fine-tune daily swipe caps, match expiration timelines, geo-discovery radius limits, and emergency maintenance status."
+        description="Fine-tune match expiration timelines, boost duration, geo-discovery radius limits, and emergency maintenance status."
       />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 flex-1 max-w-5xl w-full mx-auto">
@@ -169,55 +159,6 @@ export default function AppConfigPage() {
                   />
                 </div>
               )}
-            </div>
-
-            {/* Daily Swiping & Quotas */}
-            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-white border-b border-slate-800/80 pb-3">
-                <Flame className="w-4 h-4 text-rose-500" />
-                <span>Swipe Deck Limits & Allocation Quotas</span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
-                    Free Daily Swipe Cap
-                  </label>
-                  <input
-                    type="number"
-                    value={freeDailySwipeLimit}
-                    onChange={(e) => setFreeDailySwipeLimit(parseInt(e.target.value, 10) || 0)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rose-500 font-mono"
-                  />
-                  <p className="text-[10px] text-slate-500 mt-1">Free users quota per 24 hours</p>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
-                    VIP Daily Swipe Limit
-                  </label>
-                  <input
-                    type="number"
-                    value={premiumDailySwipeLimit}
-                    onChange={(e) => setPremiumDailySwipeLimit(parseInt(e.target.value, 10) || 0)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rose-500 font-mono"
-                  />
-                  <p className="text-[10px] text-slate-500 mt-1">9999 represents unlimited swiping</p>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
-                    Free Weekly SuperLikes
-                  </label>
-                  <input
-                    type="number"
-                    value={freeSuperLikesPerWeek}
-                    onChange={(e) => setFreeSuperLikesPerWeek(parseInt(e.target.value, 10) || 0)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rose-500 font-mono"
-                  />
-                  <p className="text-[10px] text-slate-500 mt-1">Granted weekly on Sunday reset</p>
-                </div>
-              </div>
             </div>
 
             {/* Discovery & Geography Radius */}

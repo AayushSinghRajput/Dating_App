@@ -31,11 +31,6 @@ const featureFlagSchema = new mongoose.Schema(
       type: String,
       default: "1.0.0",
     },
-    targetTiers: {
-      type: [String],
-      enum: ["free", "premium"],
-      default: ["free", "premium"],
-    },
     updatedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

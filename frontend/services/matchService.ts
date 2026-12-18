@@ -155,14 +155,6 @@ export interface LikedByProfile {
   isSuperLike?: boolean;
 }
 
-export class UpgradeRequiredError extends Error {
-  requiresUpgrade = true;
-  constructor(message = "This feature is currently unavailable.") {
-    super(message);
-    this.name = "UpgradeRequiredError";
-  }
-}
-
 export const getLikedByMe = async (): Promise<LikedByProfile[]> => {
   const authToken = await getToken();
   if (!authToken) throw new Error("User not authenticated");
@@ -171,9 +163,6 @@ export const getLikedByMe = async (): Promise<LikedByProfile[]> => {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 403 && data?.requiresUpgrade) {
-      throw new UpgradeRequiredError(data.message || "Seeing who liked you is currently unavailable.");
-    }
     throw new Error(data.message || "Failed to fetch who liked you");
   }
   return data.profiles || [];

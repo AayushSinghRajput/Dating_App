@@ -158,11 +158,6 @@ export default function PaymentSettings() {
         planId: "free",
         name: "Soulmate All-Access",
         tier: "free",
-        billingInterval: "forever",
-        durationDays: 0,
-        price: 0,
-        currency: "NPR",
-        discountPercentage: 0,
         description: "Every core dating feature unlocked for every member.",
         perks: {
           likesPerDay: 9999,
@@ -170,12 +165,9 @@ export default function PaymentSettings() {
           rewindsPerMonth: 9999,
           boostsPerDay: 1,
           seeWhoLikedYou: true,
-          priorityMatches: false,
-          passportMode: false,
           adFree: true,
         },
         active: true,
-        isPopular: false,
       },
     [plans]
   );
@@ -249,8 +241,8 @@ export default function PaymentSettings() {
                 <View style={styles.heroBadge}>
                   <Ionicons name="sparkles" size={24} color="#ffffff" />
                 </View>
-                <View style={styles.vipPill}>
-                  <Text style={styles.vipPillText}>ALL-ACCESS UNLOCKED</Text>
+                <View style={styles.allAccessPill}>
+                  <Text style={styles.allAccessPillText}>ALL-ACCESS UNLOCKED</Text>
                 </View>
               </View>
 
@@ -470,7 +462,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.35)",
   },
-  vipPill: {
+  allAccessPill: {
     backgroundColor: "rgba(0, 0, 0, 0.25)",
     paddingVertical: 5,
     paddingHorizontal: 12,
@@ -478,7 +470,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.4)",
   },
-  vipPillText: { color: "#ffffff", fontSize: 10.5, fontWeight: "800", letterSpacing: 0.6 },
+  allAccessPillText: { color: "#ffffff", fontSize: 10.5, fontWeight: "800", letterSpacing: 0.6 },
   heroTitle: { fontSize: 22, fontWeight: "800", color: "#ffffff", marginBottom: 6, letterSpacing: -0.3 },
   heroSubtitle: { fontSize: 13.5, color: "rgba(255, 255, 255, 0.95)", lineHeight: 19 },
   usageCard: { marginHorizontal: 16, marginBottom: 16, borderRadius: 18, borderWidth: 1, padding: 16, gap: 12 },

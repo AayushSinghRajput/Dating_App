@@ -19,7 +19,6 @@ async function buildSegmentQuery(filters = {}) {
     location = "",
     minAge,
     maxAge,
-    tier = "all",
     verified = "all",
   } = filters;
 
@@ -27,12 +26,6 @@ async function buildSegmentQuery(filters = {}) {
 
   if (target === "inactive") {
     userQuery.lastActiveAt = { $lte: new Date(Date.now() - 7 * DAY_MS) };
-  }
-
-  if (tier === "premium") {
-    userQuery.isPremium = true;
-  } else if (tier === "free") {
-    userQuery.isPremium = false;
   }
 
   // Profile-level attributes

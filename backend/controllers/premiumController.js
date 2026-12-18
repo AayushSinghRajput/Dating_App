@@ -36,11 +36,7 @@ export const getPremiumStatus = async (req, res) => {
   const boostedUntil = profile?.boostedUntil || null;
 
   res.status(200).json({
-    isPremium: entitlements.isPremium,
     currentPlan: entitlements.currentPlan,
-    premiumStartedAt: entitlements.premiumStartedAt,
-    premiumExpiresAt: entitlements.premiumExpiresAt,
-    daysRemaining: entitlements.daysRemaining,
     perks: entitlements.perks,
     likesUsedToday,
     likesRemaining: hasUnlimitedLikes ? null : Math.max(0, likesPerDay - likesUsedToday),

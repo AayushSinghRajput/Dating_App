@@ -80,21 +80,6 @@ const userSchema = new mongoose.Schema(
         phone: { type: String, required: true },
       },
     ],
-    isPremium: {
-      type: Boolean,
-      default: false,
-    },
-    currentPlan: {
-      type: String,
-      default: "free",
-      trim: true,
-    },
-    premiumStartedAt: {
-      type: Date,
-    },
-    premiumExpiresAt: {
-      type: Date,
-    },
     referralCode: {
       type: String,
       unique: true,
@@ -201,7 +186,6 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ lastActiveAt: 1 });
 userSchema.index({ createdAt: -1 });
 userSchema.index({ banned: 1 });
-userSchema.index({ isPremium: 1, premiumExpiresAt: 1 });
 userSchema.index({ isShadowbanned: 1 });
 userSchema.index({ trustScore: 1 });
 

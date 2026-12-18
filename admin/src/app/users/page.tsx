@@ -10,7 +10,6 @@ import {
   Eye,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   Snowflake,
   BadgeCheck,
   Download,
@@ -132,13 +131,12 @@ export default function UsersPage() {
       return;
     }
 
-    const headers = ["User ID", "Username", "Email", "Status", "Tier", "Verified", "Registered", "Last Active"];
+    const headers = ["User ID", "Username", "Email", "Status", "Verified", "Registered", "Last Active"];
     const rows = listToExport.map((u) => [
       u._id,
       u.username,
       u.email,
       u.banned ? "Banned" : u.frozen ? "Frozen" : "Active",
-      u.isPremium ? "Premium" : "Free",
       u.profile?.verified ? "Yes" : "No",
       new Date(u.createdAt).toISOString(),
       u.lastActiveAt ? new Date(u.lastActiveAt).toISOString() : "Never",
@@ -277,7 +275,6 @@ export default function UsersPage() {
                 { id: "active", label: "Active" },
                 { id: "banned", label: "Banned" },
                 { id: "frozen", label: "Frozen" },
-                { id: "premium", label: "Premium" },
                 { id: "admin", label: "Admins" },
                 { id: "inactive", label: "Inactive (60d+)" },
               ].map((tab) => (
@@ -330,7 +327,7 @@ export default function UsersPage() {
                     />
                   </th>
                   <th className="px-6 py-4 font-semibold">User Profile</th>
-                  <th className="px-6 py-4 font-semibold">Tier & Badges</th>
+                  <th className="px-6 py-4 font-semibold">Badges</th>
                   <th className="px-6 py-4 font-semibold">Account Status</th>
                   <th className="px-6 py-4 font-semibold">Activity</th>
                   <th className="px-6 py-4 font-semibold">Registered</th>
@@ -411,20 +408,15 @@ export default function UsersPage() {
                                 Admin
                               </span>
                             )}
-                            {u.isPremium ? (
-                              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-semibold text-[10px] flex items-center gap-1">
-                                <Sparkles className="w-3 h-3" />
-                                Premium
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px]">
-                                Free
-                              </span>
-                            )}
                             {isVerified && (
                               <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-semibold text-[10px] flex items-center gap-1">
                                 <BadgeCheck className="w-3 h-3" />
                                 Verified
+                              </span>
+                            )}
+                            {!u.isAdmin && !isVerified && (
+                              <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px]">
+                                Member
                               </span>
                             )}
                           </div>

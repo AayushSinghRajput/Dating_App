@@ -32,7 +32,6 @@ const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
 
 const CATEGORY_LABELS: Record<string, string> = {
   account: "Account",
-  billing: "Billing",
   safety: "Safety",
   bug: "Bug",
   feature: "Feature",

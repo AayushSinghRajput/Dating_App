@@ -1,6 +1,5 @@
 import User from "../models/userModel.js";
 import Profile from "../models/profileModel.js";
-import Transaction from "../models/transactionModel.js";
 import Chat from "../models/chatModel.js";
 import Message from "../models/messageModel.js";
 import RecommendationImpression from "../models/recommendationImpressionModel.js";
@@ -217,90 +216,7 @@ export const getAnalyticsSummary = async (req, res) => {
 // PHASE 3: BUSINESS INTELLIGENCE & ANALYTICS
 // ==========================================
 
-// @desc    11. Revenue Analytics: MRR, ARR, daily/monthly revenue trends, provider splits
-// @route   GET /api/admin/analytics/revenue
-// @access  Private/Admin
-export const getRevenueAnalytics = async (req, res) => {
-  await sendCachedAnalytics("admin:analytics:revenue", res, async () => {
-    const now = new Date();
-  const ninetyDaysAgo = new Date(now.getTime() - 90 * DAY_MS);
-  const oneYearAgo = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
-
-  const [
-    totalRevenueRaw,
-    completedTransactions,
-    activeSubscribersCount,
-    totalUsers,
-    dailyRevenueRaw,
-    monthlyRevenueRaw,
-    providerBreakdownRaw,
-  ] = await Promise.all([
-    Transaction.aggregate([
-      { $match: { status: "completed" } },
-      { $group: { _id: null, total: { $sum: "$amount" } } },
-    ]),
-    Transaction.countDocuments({ status: "completed" }),
-    User.countDocuments({ isPremium: true, premiumExpiresAt: { $gt: now } }),
-    User.countDocuments({}),
-    Transaction.aggregate([
-      { $match: { status: "completed", createdAt: { $gte: ninetyDaysAgo } } },
-      {
-        $group: {
-          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
-          revenue: { $sum: "$amount" },
-          transactions: { $sum: 1 },
-        },
-      },
-      { $sort: { _id: 1 } },
-    ]),
-    Transaction.aggregate([
-      { $match: { status: "completed", createdAt: { $gte: oneYearAgo } } },
-      {
-        $group: {
-          _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } },
-          revenue: { $sum: "$amount" },
-          transactions: { $sum: 1 },
-        },
-      },
-      { $sort: { _id: 1 } },
-    ]),
-    Transaction.aggregate([
-      { $match: { status: "completed" } },
-      {
-        $group: {
-          _id: "$provider",
-          revenue: { $sum: "$amount" },
-          count: { $sum: 1 },
-        },
-      },
-    ]),
-  ]);
-
-  const totalRevenue = totalRevenueRaw[0]?.total || 0;
-  const MONTHLY_PRICE = 999; // Standard monthly plan in NPR
-  const mrr = activeSubscribersCount * MONTHLY_PRICE;
-  const arr = mrr * 12;
-
-  const payingUsersCount = await Transaction.distinct("user", { status: "completed" });
-  const arppu = payingUsersCount.length > 0 ? Math.round(totalRevenue / payingUsersCount.length) : 0;
-  const arpu = totalUsers > 0 ? Math.round(totalRevenue / totalUsers) : 0;
-
-  return {
-    totalRevenue,
-    mrr,
-    arr,
-    completedTransactions,
-    activeSubscribers: activeSubscribersCount,
-    arpu,
-    arppu,
-    dailyRevenue: dailyRevenueRaw.map((d) => ({ date: d._id, revenue: d.revenue, count: d.transactions })),
-    monthlyRevenue: monthlyRevenueRaw.map((m) => ({ month: m._id, revenue: m.revenue, count: m.transactions })),
-    providerBreakdown: providerBreakdownRaw.map((p) => ({ provider: p._id || "other", revenue: p.revenue, count: p.count })),
-  };
-  });
-};
-
-// @desc    12. User Cohort & Retention: Day 1, 7, 14, 30 retention rates
+// @desc    11. User Cohort & Retention: Day 1, 7, 14, 30 retention rates
 // @route   GET /api/admin/analytics/cohorts
 // @access  Private/Admin
 export const getCohortAnalytics = async (req, res) => {
@@ -349,7 +265,7 @@ export const getCohortAnalytics = async (req, res) => {
   });
 };
 
-// @desc    13. Lifecycle Conversion Funnel: Signup -> Profile -> Swiping -> Match -> Chat -> Subscriber
+// @desc    12. Lifecycle Conversion Funnel: Signup -> Profile -> Swiping -> Match -> Chat
 // @route   GET /api/admin/analytics/funnel
 // @access  Private/Admin
 export const getFunnelAnalytics = async (req, res) => {
@@ -360,7 +276,6 @@ export const getFunnelAnalytics = async (req, res) => {
     activeSwipers,
     matchedUsers,
     activeChatters,
-    paidSubscribers,
   ] = await Promise.all([
     User.countDocuments({}),
     Profile.countDocuments({
@@ -372,7 +287,6 @@ export const getFunnelAnalytics = async (req, res) => {
     }),
     Profile.countDocuments({ "matches.0": { $exists: true } }),
     Message.distinct("sender"),
-    User.countDocuments({ isPremium: true }),
   ]);
 
   const steps = [
@@ -381,7 +295,6 @@ export const getFunnelAnalytics = async (req, res) => {
     { name: "Discovery Swiper", count: activeSwipers },
     { name: "Mutual Match Formed", count: matchedUsers },
     { name: "First Message Sent", count: activeChatters.length },
-    { name: "Premium Subscriber", count: paidSubscribers },
   ];
 
   const enrichedSteps = steps.map((step, idx) => {
@@ -514,7 +427,7 @@ export const getMatchQualityMetrics = async (req, res) => {
 export const getSwipeFatigueTracker = async (req, res) => {
   await sendCachedAnalytics("admin:analytics:swipe-fatigue", res, async () => {
     const profiles = await Profile.find({})
-    .populate("user", "username email lastActiveAt isPremium banned")
+    .populate("user", "username email lastActiveAt banned")
     .select("user name profileImage likes passes matches superLikes likesUsedToday")
     .lean();
 
