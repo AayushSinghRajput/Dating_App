@@ -39,6 +39,10 @@ router.get("/community-guidelines", (req, res) => {
   res.sendFile(path.join(publicDir, "community-guidelines.html"), LEGAL_CACHE_OPTIONS);
 });
 
+router.get("/child-safety", (req, res) => {
+  res.sendFile(path.join(publicDir, "child-safety.html"), LEGAL_CACHE_OPTIONS);
+});
+
 router.get("/delete-account", (req, res) => {
   res.sendFile(path.join(publicDir, "delete-account.html"), LEGAL_CACHE_OPTIONS);
 });
