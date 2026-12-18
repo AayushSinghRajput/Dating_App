@@ -1,6 +1,8 @@
 import Profile from "../models/profileModel.js";
 import Chat from "../models/chatModel.js";
 import Message from "../models/messageModel.js";
+import LikeIntro from "../models/likeIntroModel.js";
+import { deleteIntrosBetween } from "../utils/matchGate.js";
 import { logEvent } from "../services/recommendation/eventLogger.js";
 import { getUserPlanEntitlements } from "../utils/premium.js";
 
@@ -49,6 +51,7 @@ export const unmatchProfile = async (req, res) => {
     await Message.deleteMany({ chat: chat._id });
     await Chat.findByIdAndDelete(chat._id);
   }
+  await deleteIntrosBetween(currentUserId, targetUserId);
 
   req.app.get("io")?.to(targetUserId).emit("unmatched", {
     byUserId: currentUserId,
@@ -91,15 +94,35 @@ export const getLikedByProfiles = async (req, res) => {
     return !iBlockedThem && !theyBlockedMe;
   });
 
-  const profiles = visible.map((p) => ({
-    id: p._id,
-    userId: p.user?._id,
-    name: p.name || p.user?.username,
-    age: p.age,
-    profileImage: p.profileImage,
-    location: p.location,
-    isSuperLike: p.superLikes.some((id) => id.toString() === currentProfile._id.toString()),
-  }));
+  const intros = await LikeIntro.find({ toUser: currentUserId })
+    .select("fromUser text promptQuestion promptAnswer")
+    .lean();
+  const introByFromUser = new Map(intros.map((i) => [i.fromUser.toString(), i]));
+
+  const profiles = visible.map((p) => {
+    const otherUserId = p.user?._id?.toString();
+    const intro = otherUserId ? introByFromUser.get(otherUserId) : null;
+    return {
+      id: p._id,
+      userId: p.user?._id,
+      name: p.name || p.user?.username,
+      age: p.age,
+      profileImage: p.profileImage,
+      photos: p.photos || [],
+      location: p.location,
+      aboutMe: p.aboutMe,
+      profession: p.profession,
+      prompts: p.prompts || [],
+      hobbies: p.hobbies || [],
+      education: p.education,
+      relationshipGoals: p.relationshipGoals,
+      isVerified: Boolean(p.verified),
+      isSuperLike: p.superLikes.some((id) => id.toString() === currentProfile._id.toString()),
+      introMessage: intro?.text || undefined,
+      promptQuestion: intro?.promptQuestion || undefined,
+      promptAnswer: intro?.promptAnswer || undefined,
+    };
+  });
 
   res.status(200).json({ profiles });
 };

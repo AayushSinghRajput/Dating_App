@@ -1,15 +1,27 @@
 import { BASE_URL, handleAuthFailure, getToken, fetchWithTimeout } from "./apiClient";
 import { getOrFetch, invalidateCache } from "./cache";
 import { invalidatePremiumStatusCache } from "./paymentService";
+import { ProfilePrompt } from "@/src/constants/prompts";
 
 const MATCHES_CACHE_KEY = "match:matches";
 const MATCHES_TTL_MS = 60 * 1000;
+
+export interface IntroPayload {
+  introMessage?: string;
+  prompt?: {
+    question: string;
+    answer: string;
+  };
+}
 
 export const invalidateMatchesCache = (): void => {
   invalidateCache(MATCHES_CACHE_KEY);
 };
 
-export const likeProfile = async (targetProfileId: string) => {
+export const likeProfile = async (
+  targetProfileId: string,
+  options?: IntroPayload
+) => {
   try {
     const token = await getToken();
     if (!token) throw new Error("User not authenticated");
@@ -19,7 +31,11 @@ export const likeProfile = async (targetProfileId: string) => {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ targetProfileId }),
+      body: JSON.stringify({
+        targetProfileId,
+        ...(options?.introMessage ? { introMessage: options.introMessage } : {}),
+        ...(options?.prompt ? { prompt: options.prompt } : {}),
+      }),
     });
     if (!response.ok) {
       await handleAuthFailure(response);
@@ -38,7 +54,10 @@ export const likeProfile = async (targetProfileId: string) => {
   }
 };
 
-export const superLikeProfile = async (targetProfileId: string) => {
+export const superLikeProfile = async (
+  targetProfileId: string,
+  options?: IntroPayload
+) => {
   try {
     const token = await getToken();
     if (!token) throw new Error("User not authenticated");
@@ -48,7 +67,11 @@ export const superLikeProfile = async (targetProfileId: string) => {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ targetProfileId }),
+      body: JSON.stringify({
+        targetProfileId,
+        ...(options?.introMessage ? { introMessage: options.introMessage } : {}),
+        ...(options?.prompt ? { prompt: options.prompt } : {}),
+      }),
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || "Failed to send super like");
@@ -151,8 +174,19 @@ export interface LikedByProfile {
   name: string;
   age?: number;
   profileImage?: string;
+  photos?: string[];
   location?: string;
+  aboutMe?: string;
+  profession?: string;
+  prompts?: ProfilePrompt[];
+  hobbies?: string[];
+  education?: string;
+  relationshipGoals?: string;
+  isVerified?: boolean;
   isSuperLike?: boolean;
+  introMessage?: string;
+  promptQuestion?: string;
+  promptAnswer?: string;
 }
 
 export const getLikedByMe = async (): Promise<LikedByProfile[]> => {

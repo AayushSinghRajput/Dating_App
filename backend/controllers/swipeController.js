@@ -1,6 +1,9 @@
 import Profile from "../models/profileModel.js";
 import User from "../models/userModel.js";
+import LikeIntro from "../models/likeIntroModel.js";
 import { sendNotification } from "../utils/notify.js";
+import { moderateContent } from "../utils/moderation.js";
+import { seedIntrosOnMatch } from "../utils/matchGate.js";
 import { logEvent } from "../services/recommendation/eventLogger.js";
 import {
   getUserPlanEntitlements,
@@ -8,11 +11,47 @@ import {
   UNLIMITED_THRESHOLD,
 } from "../utils/premium.js";
 
+const MAX_INTRO_LENGTH = 300;
+
+async function parseAndModerateIntro(rawIntro, rawPrompt) {
+  if (typeof rawIntro !== "string" || !rawIntro.trim()) {
+    return { ok: true, intro: null };
+  }
+  const trimmed = rawIntro.trim();
+  if (trimmed.length > MAX_INTRO_LENGTH) {
+    return {
+      ok: false,
+      status: 400,
+      message: `Intro message must be ${MAX_INTRO_LENGTH} characters or fewer.`,
+    };
+  }
+  const moderation = await moderateContent(trimmed);
+  if (moderation.blocked) {
+    return {
+      ok: false,
+      status: 400,
+      message: moderation.reason || "Your intro message was blocked by our content filter.",
+    };
+  }
+  return {
+    ok: true,
+    intro: {
+      text: moderation.text,
+      promptQuestion: String(rawPrompt?.question || "").trim().slice(0, 200),
+      promptAnswer: String(rawPrompt?.answer || "").trim().slice(0, MAX_INTRO_LENGTH),
+    },
+  };
+}
+
 // Shared by likeProfile/superLikeProfile: adds the mutual-match check,
-// records it on lastSwipe (for rewind), and fires the right notification.
-// Returns the target profile too, so callers can log behavioral events
-// against the target's *user* id without a second lookup.
-async function finalizeLike(req, currentProfile, targetProfileId, notificationType) {
+// persists or seeds any intro note, records lastSwipe, and fires notifications.
+async function finalizeLike(
+  req,
+  currentProfile,
+  targetProfileId,
+  notificationType,
+  { intro = null, isSuperLike = false } = {}
+) {
   const targetProfile = await Profile.findById(targetProfileId);
   let isMatch = false;
 
@@ -29,6 +68,13 @@ async function finalizeLike(req, currentProfile, targetProfileId, notificationTy
   const currentUserId = currentProfile.user;
   if (targetProfile) {
     if (isMatch) {
+      await seedIntrosOnMatch({
+        io,
+        userAId: currentUserId,
+        userBId: targetProfile.user,
+        inlineIntro: intro ? { senderId: currentUserId, ...intro } : null,
+      });
+
       await Promise.all([
         sendNotification(io, { userId: targetProfile.user, type: "match", fromUserId: currentUserId }),
         sendNotification(io, { userId: currentUserId, type: "match", fromUserId: targetProfile.user }),
@@ -36,7 +82,29 @@ async function finalizeLike(req, currentProfile, targetProfileId, notificationTy
         logEvent(targetProfile.user, currentUserId, "MATCH"),
       ]);
     } else {
-      await sendNotification(io, { userId: targetProfile.user, type: notificationType, fromUserId: currentUserId });
+      if (intro) {
+        await LikeIntro.findOneAndUpdate(
+          { fromUser: currentUserId, toUser: targetProfile.user },
+          {
+            $set: {
+              fromProfile: currentProfile._id,
+              toProfile: targetProfile._id,
+              text: intro.text,
+              promptQuestion: intro.promptQuestion,
+              promptAnswer: intro.promptAnswer,
+              isSuperLike,
+            },
+          },
+          { upsert: true, new: true }
+        );
+      }
+
+      await sendNotification(io, {
+        userId: targetProfile.user,
+        type: notificationType,
+        fromUserId: currentUserId,
+        introPreview: intro?.text,
+      });
     }
   }
 
@@ -49,13 +117,19 @@ async function finalizeLike(req, currentProfile, targetProfileId, notificationTy
  * - If the target has already liked you, create a match
  */
 export const likeProfile = async (req, res) => {
-  const { targetProfileId } = req.body;
+  const { targetProfileId, introMessage, prompt } = req.body;
   const currentUserId = req.user.id;
+
+  const introResult = await parseAndModerateIntro(introMessage, prompt);
+  if (!introResult.ok) {
+    return res.status(introResult.status).json({ message: introResult.message });
+  }
+
   const currentProfile = await Profile.findOne({ user: currentUserId });
 
   if (!currentProfile) return res.status(404).json({ message: "Current profile not found" });
 
-  if (currentProfile.likes.includes(targetProfileId)) {
+  if (currentProfile.likes?.includes(targetProfileId)) {
     return res.status(200).json({ message: "Already liked this profile" });
   }
 
@@ -101,12 +175,20 @@ export const likeProfile = async (req, res) => {
     });
   }
 
-  const { isMatch, targetProfile } = await finalizeLike(req, updatedProfile, targetProfileId, "like");
+  const { isMatch, targetProfile } = await finalizeLike(req, updatedProfile, targetProfileId, "like", {
+    intro: introResult.intro,
+    isSuperLike: false,
+  });
   if (targetProfile) logEvent(currentUserId, targetProfile.user, "LIKE");
 
   res.status(200).json({
-    message: isMatch ? "It's a Match! 🎉" : "Profile liked",
+    message: isMatch
+      ? "It's a Match! 🎉"
+      : introResult.intro
+        ? "Intro sent with your Like!"
+        : "Profile liked",
     match: isMatch,
+    introSent: Boolean(introResult.intro && !isMatch),
   });
 };
 
@@ -117,11 +199,21 @@ export const likeProfile = async (req, res) => {
  * - Uses daily quota first, then falls back to persistent referral bonus Super Likes
  */
 export const superLikeProfile = async (req, res) => {
-  const { targetProfileId } = req.body;
+  const { targetProfileId, introMessage, prompt } = req.body;
   const currentUserId = req.user.id;
+
+  const introResult = await parseAndModerateIntro(introMessage, prompt);
+  if (!introResult.ok) {
+    return res.status(introResult.status).json({ message: introResult.message });
+  }
+
   const currentProfile = await Profile.findOne({ user: currentUserId });
 
   if (!currentProfile) return res.status(404).json({ message: "Current profile not found" });
+
+  if (currentProfile.superLikes?.includes(targetProfileId)) {
+    return res.status(200).json({ message: "Already super liked this profile" });
+  }
 
   const entitlements = await getUserPlanEntitlements(currentUserId);
   const dailyLimit = entitlements.perks.superLikesPerDay;
@@ -191,12 +283,20 @@ export const superLikeProfile = async (req, res) => {
     });
   }
 
-  const { isMatch, targetProfile } = await finalizeLike(req, updatedProfile, targetProfileId, "super_like");
+  const { isMatch, targetProfile } = await finalizeLike(req, updatedProfile, targetProfileId, "super_like", {
+    intro: introResult.intro,
+    isSuperLike: true,
+  });
   if (targetProfile) logEvent(currentUserId, targetProfile.user, "SUPER_LIKE");
 
   res.status(200).json({
-    message: isMatch ? "It's a Match! 🎉" : "Super Like sent ⭐",
+    message: isMatch
+      ? "It's a Match! 🎉"
+      : introResult.intro
+        ? "Super Like & intro sent ⭐"
+        : "Super Like sent ⭐",
     match: isMatch,
+    introSent: Boolean(introResult.intro && !isMatch),
   });
 };
 
@@ -225,7 +325,10 @@ export const passProfile = async (req, res) => {
   await currentProfile.save();
 
   const targetProfile = await Profile.findById(targetProfileId).select("user");
-  if (targetProfile) logEvent(currentUserId, targetProfile.user, "PASS");
+  if (targetProfile) {
+    logEvent(currentUserId, targetProfile.user, "PASS");
+    await LikeIntro.deleteOne({ fromUser: targetProfile.user, toUser: currentUserId });
+  }
 
   res.status(200).json({ message: "Profile passed successfully" });
 };
@@ -262,9 +365,10 @@ export const rewindLastSwipe = async (req, res) => {
     currentProfile.likes = currentProfile.likes.filter((id) => id.toString() !== targetId);
     currentProfile.superLikes = currentProfile.superLikes.filter((id) => id.toString() !== targetId);
 
-    if (lastSwipe.matched) {
-      const targetProfile = await Profile.findById(targetId);
-      if (targetProfile) {
+    const targetProfile = await Profile.findById(targetId).select("user matches");
+    if (targetProfile) {
+      await LikeIntro.deleteOne({ fromUser: currentUserId, toUser: targetProfile.user });
+      if (lastSwipe.matched) {
         targetProfile.matches = targetProfile.matches.filter(
           (id) => id.toString() !== currentProfile._id.toString()
         );
@@ -273,6 +377,8 @@ export const rewindLastSwipe = async (req, res) => {
           byUserId: currentUserId,
         });
       }
+    }
+    if (lastSwipe.matched) {
       currentProfile.matches = currentProfile.matches.filter((id) => id.toString() !== targetId);
     }
   }

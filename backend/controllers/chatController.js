@@ -3,6 +3,7 @@ import Chat from "../models/chatModel.js";
 import Message from "../models/messageModel.js";
 import Profile from "../models/profileModel.js";
 import { isBlockedEitherWay } from "../utils/block.js";
+import { areUsersMatched } from "../utils/matchGate.js";
 import { isUserOnline } from "../utils/socket.js";
 
 function previewForMessage(lastMsg) {
@@ -31,12 +32,16 @@ export const getUserChats = async (req, res) => {
     }
   }
 
-  // Batch-fetch every other-participant's profile in one query instead of
-  // one query per chat.
-  const profiles = await Profile.find({ user: { $in: otherUserIds } })
-    .select("user profileImage")
-    .lean();
+  // Batch-fetch every other-participant's profile (plus the logged-in user's
+  // matches) so we can tag each chat with avatar & active-match status.
+  const [profiles, myProfile] = await Promise.all([
+    Profile.find({ user: { $in: otherUserIds } })
+      .select("_id user profileImage")
+      .lean(),
+    Profile.findOne({ user: userId }).select("matches").lean(),
+  ]);
   const profileByUserId = new Map(profiles.map((p) => [p.user.toString(), p]));
+  const matchedProfileIds = new Set((myProfile?.matches || []).map((id) => id.toString()));
 
   // Batch-fetch unread counts (messages sent by the other participant that
   // this user hasn't read yet), one aggregation instead of one query per chat.
@@ -66,6 +71,7 @@ export const getUserChats = async (req, res) => {
         time: chat.lastMessage?.createdAt || chat.updatedAt,
         unread: unreadByChat.get(chat._id.toString()) || 0,
         isOnline: isUserOnline(otherUser._id.toString()),
+        isMatched: profile ? matchedProfileIds.has(profile._id.toString()) : false,
       };
     })
     .filter(Boolean);
@@ -129,6 +135,13 @@ export const createOrGetChat = async (req, res) => {
 
   if (await isBlockedEitherWay(userId, receiverId)) {
     return res.status(403).json({ message: "You can't message this user." });
+  }
+
+  if (!(await areUsersMatched(userId, receiverId))) {
+    return res.status(403).json({
+      message: "Match with this user first to start chatting.",
+      matchRequired: true,
+    });
   }
 
   let chat = await Chat.findOne({ participants: { $all: [userId, receiverId] } });

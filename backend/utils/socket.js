@@ -5,6 +5,7 @@ import User from "../models/userModel.js";
 import Chat from "../models/chatModel.js";
 import { sendNotification } from "./notify.js";
 import { isBlockedEitherWay } from "./block.js";
+import { canUsersCall } from "./matchGate.js";
 import { sendPushToUser } from "../services/pushNotificationService.js";
 
 // Global online users tracker: userId (string) -> Set of socketIds
@@ -240,6 +241,20 @@ const setupSocket = (io) => {
       try {
         if (await isBlockedEitherWay(socket.userId, toUserId)) {
           console.log(`[Socket] Call blocked between ${socket.userId} and ${toUserId}`);
+          socket.emit("callBlocked", {
+            callId,
+            reason: "You can't call this user.",
+          });
+          return;
+        }
+
+        const callGate = await canUsersCall(socket.userId, toUserId, chatId);
+        if (!callGate.allowed) {
+          console.log(`[Socket] Call gated between ${socket.userId} and ${toUserId}: ${callGate.reason}`);
+          socket.emit("callBlocked", {
+            callId,
+            reason: callGate.reason,
+          });
           return;
         }
 

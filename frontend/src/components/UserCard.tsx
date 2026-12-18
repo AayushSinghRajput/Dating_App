@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Toast from "react-native-toast-message";
 import { toggleFavorite, getFavorites, DiscoveryProfile } from "@/services/profileService";
 import { likeProfile, superLikeProfile, passProfile } from "@/services/matchService";
-import { createOrGetChat } from "@/services/chatService";
+import IntroModal, { IntroPromptContext } from "@/src/components/IntroModal";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { spacing } from "@/src/theme/spacing";
@@ -32,7 +32,9 @@ export default function UserCard({ user, index = 0 }: UserCardProps) {
   const [loadingFavorite, setLoadingFavorite] = useState(false);
   const [loggedInUserFavorites, setLoggedInUserFavorites] = useState<string[]>([]);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
-  const [replying, setReplying] = useState(false);
+  const [introModalVisible, setIntroModalVisible] = useState(false);
+  const [introPrompt, setIntroPrompt] = useState<IntroPromptContext | null>(null);
+  const [introSent, setIntroSent] = useState(false);
 
   const photos = user.photos && user.photos.length > 0 ? user.photos : [user.profileImage || ""];
 
@@ -59,7 +61,7 @@ export default function UserCard({ user, index = 0 }: UserCardProps) {
 
     router.push({
       pathname: "/screen/UserDetail/[userId]",
-      params: { user: JSON.stringify(user), userId: user.id },
+      params: { user: JSON.stringify(user), userId: user.id, context: "discovery" },
     });
   };
 
@@ -192,54 +194,38 @@ export default function UserCard({ user, index = 0 }: UserCardProps) {
     }
   };
 
-  const handleMessage = async () => {
-    try {
-      const chat = await createOrGetChat(user.userId || user.id);
-      router.push({
-        pathname: "/screen/ChatDetail/[chatId]",
-        params: {
-          chatId: chat._id,
-          name: user.name,
-          avatar: user.profileImage,
-          currentUserId: user.id,
-          otherUserId: user.userId || user.id,
-        },
-      });
-    } catch (err: any) {
+  const handleMessage = () => {
+    if (introSent) {
       Toast.show({
-        type: "error",
-        text1: "Error",
-        text2: err.message || "Failed to open chat.",
+        type: "info",
+        text1: "Intro Already Sent",
+        text2: `Chat unlocks as soon as ${user.name || "they"} match back.`,
         position: "top",
         visibilityTime: 3000,
       });
+      return;
     }
+    setIntroPrompt(null);
+    setIntroModalVisible(true);
   };
 
-  // Unique touch: reply to a prompt straight from the discovery card, no
-  // detour through the full profile — the fastest possible path from "this
-  // looks interesting" to a real, specific first message.
-  const handleReplyToPrompt = async () => {
+  // Reply to a prompt directly from the discovery card as a 1-time Intro
+  // attached to a Like or Super Like; full chat unlocks on match.
+  const handleReplyToPrompt = () => {
     const prompt = user.prompts?.[0];
-    if (!prompt || replying) return;
-    setReplying(true);
-    try {
-      const chat = await createOrGetChat(user.userId || user.id);
-      router.push({
-        pathname: "/screen/ChatDetail/[chatId]",
-        params: {
-          chatId: chat._id,
-          name: user.name,
-          avatar: user.profileImage,
-          otherUserId: user.userId || user.id,
-          prefill: `"${prompt.question}"\n"${prompt.answer}"\n\n`,
-        },
+    if (!prompt) return;
+    if (introSent) {
+      Toast.show({
+        type: "info",
+        text1: "Intro Already Sent",
+        text2: `Chat unlocks as soon as ${user.name || "they"} match back.`,
+        position: "top",
+        visibilityTime: 3000,
       });
-    } catch (err: any) {
-      Toast.show({ type: "error", text1: "Failed to open chat", text2: err.message });
-    } finally {
-      setReplying(false);
+      return;
     }
+    setIntroPrompt({ question: prompt.question, answer: prompt.answer });
+    setIntroModalVisible(true);
   };
 
   const firstPrompt = user.prompts?.[0];
@@ -339,16 +325,19 @@ export default function UserCard({ user, index = 0 }: UserCardProps) {
               {firstPrompt && (
                 <Pressable
                   onPress={handleReplyToPrompt}
-                  disabled={replying}
                   style={styles.promptChip}
                   accessibilityRole="button"
-                  accessibilityLabel={`Reply to ${user?.name || "this user"}'s prompt`}
+                  accessibilityLabel={`Send an intro replying to ${user?.name || "this user"}'s prompt`}
                 >
                   <Ionicons name="chatbubble-ellipses" size={14} color="#fff" />
                   <Text style={styles.promptChipText} numberOfLines={1}>
                     {firstPrompt.answer}
                   </Text>
-                  <Ionicons name="arrow-forward-circle" size={18} color="#fff" />
+                  <Ionicons
+                    name={introSent ? "checkmark-circle" : "arrow-forward-circle"}
+                    size={18}
+                    color="#fff"
+                  />
                 </Pressable>
               )}
 
@@ -385,17 +374,31 @@ export default function UserCard({ user, index = 0 }: UserCardProps) {
 
                 <Pressable
                   onPress={handleMessage}
-                  style={styles.messageButton}
+                  style={[styles.messageButton, introSent && { opacity: 0.7 }]}
                   accessibilityRole="button"
-                  accessibilityLabel={`Message ${user?.name || "this user"}`}
+                  accessibilityLabel={`Send an intro to ${user?.name || "this user"}`}
                 >
-                  <Ionicons name="chatbubble-ellipses" size={20} color="#fff" />
+                  <Ionicons
+                    name={introSent ? "checkmark" : "chatbubble-ellipses"}
+                    size={20}
+                    color="#fff"
+                  />
                 </Pressable>
               </View>
             </View>
           </Pressable>
         </View>
       </View>
+
+      <IntroModal
+        visible={introModalVisible}
+        targetProfileId={user.id}
+        targetName={user.name || "User"}
+        targetAvatar={user.profileImage}
+        prompt={introPrompt}
+        onClose={() => setIntroModalVisible(false)}
+        onSuccess={() => setIntroSent(true)}
+      />
     </Animated.View>
   );
 }

@@ -1,6 +1,7 @@
 import Profile from "../models/profileModel.js";
 import Chat from "../models/chatModel.js";
 import Message from "../models/messageModel.js";
+import LikeIntro from "../models/likeIntroModel.js";
 
 // True if either user has blocked the other.
 export async function isBlockedEitherWay(userAId, userBId) {
@@ -61,6 +62,12 @@ export async function performBlock(userId, targetUserId) {
     await Message.deleteMany({ chat: chat._id });
     await Chat.deleteOne({ _id: chat._id });
   }
+  await LikeIntro.deleteMany({
+    $or: [
+      { fromUser: userId, toUser: targetUserId },
+      { fromUser: targetUserId, toUser: userId },
+    ],
+  });
 
   return profile.blockedUsers;
 }

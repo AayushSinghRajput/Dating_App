@@ -74,10 +74,12 @@ export default function LikesScreen() {
       setMatches(matchesData);
 
       if (likesResult.ok) {
-        // Put Super Likes first so high-intent admirers stand out immediately.
-        const sortedLikes = [...likesResult.data].sort(
-          (a, b) => Number(Boolean(b.isSuperLike)) - Number(Boolean(a.isSuperLike))
-        );
+        // Put Super Likes and intro-note admirers first so high-intent signals stand out.
+        const sortedLikes = [...likesResult.data].sort((a, b) => {
+          const scoreA = (a.isSuperLike ? 2 : 0) + (a.introMessage ? 1 : 0);
+          const scoreB = (b.isSuperLike ? 2 : 0) + (b.introMessage ? 1 : 0);
+          return scoreB - scoreA;
+        });
         setLikes(sortedLikes);
         setLikesError(null);
       } else {
@@ -175,12 +177,16 @@ export default function LikesScreen() {
     }
   };
 
-  const handleOpenProfile = (profile: LikedByProfile | MatchProfile) => {
+  const handleOpenProfile = (
+    profile: LikedByProfile | MatchProfile,
+    context: "incoming_like" | "match"
+  ) => {
     router.push({
       pathname: "/screen/UserDetail/[userId]",
       params: {
         user: JSON.stringify(profile),
         userId: profile.id,
+        context,
       },
     });
   };
@@ -372,7 +378,7 @@ export default function LikesScreen() {
                   styles.card,
                   { backgroundColor: colors.surface, shadowColor: colors.shadow },
                 ]}
-                onPress={() => handleOpenProfile(item)}
+                onPress={() => handleOpenProfile(item, "incoming_like")}
               >
                 <Image
                   source={getImageSource(item.profileImage)}
@@ -402,6 +408,14 @@ export default function LikesScreen() {
                       <Ionicons name="location-sharp" size={11} color="rgba(255,255,255,0.8)" />{" "}
                       {item.location}
                     </Text>
+                  )}
+                  {item.introMessage && (
+                    <View style={styles.introSnippet}>
+                      <Ionicons name="chatbubble-ellipses" size={10} color="#fff" />
+                      <Text style={styles.introSnippetText} numberOfLines={1}>
+                        “{item.introMessage}”
+                      </Text>
+                    </View>
                   )}
                 </View>
 
@@ -479,7 +493,7 @@ export default function LikesScreen() {
                   styles.matchCard,
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}
-                onPress={() => handleOpenProfile(item)}
+                onPress={() => handleOpenProfile(item, "match")}
               >
                 <View style={styles.matchImageContainer}>
                   <Image
@@ -561,7 +575,7 @@ export default function LikesScreen() {
                     ]}
                     onPress={(e) => {
                       e.stopPropagation();
-                      handleOpenProfile(item);
+                      handleOpenProfile(item, "match");
                     }}
                   >
                     <Ionicons name="person-outline" size={18} color={colors.text} />
@@ -793,6 +807,22 @@ const styles = StyleSheet.create({
     textShadowColor: "rgba(0, 0, 0, 0.75)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
+  },
+  introSnippet: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4,
+    backgroundColor: "rgba(0, 0, 0, 0.55)",
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+  },
+  introSnippetText: {
+    flex: 1,
+    fontSize: 10.5,
+    fontWeight: "600",
+    color: "#ffffff",
   },
   cardActions: {
     flexDirection: "row",

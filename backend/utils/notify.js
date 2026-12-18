@@ -18,7 +18,7 @@ async function buildFromUserPayload(fromUserId) {
 
 // Persists a notification for `userId` and pushes it live over that user's
 // personal socket room (joined as `socket.join(socket.userId)`).
-export async function sendNotification(io, { userId, type, fromUserId, chat, callType }) {
+export async function sendNotification(io, { userId, type, fromUserId, chat, callType, introPreview }) {
   const recipient = await User.findById(userId).select("notificationPreferences");
   if (recipient?.notificationPreferences?.[type] === false) {
     return null; // recipient has muted this notification type
@@ -65,12 +65,16 @@ export async function sendNotification(io, { userId, type, fromUserId, chat, cal
       body = `${actorName} liked you back! Start a conversation.`;
       break;
     case "like":
-      title = "New Like! ❤️";
-      body = `${actorName} liked your profile.`;
+      title = introPreview ? "New Intro! 💬" : "New Like! ❤️";
+      body = introPreview
+        ? `${actorName}: "${introPreview.slice(0, 90)}"`
+        : `${actorName} liked your profile.`;
       break;
     case "super_like":
       title = "Super Like! ⭐";
-      body = `${actorName} super liked you!`;
+      body = introPreview
+        ? `${actorName} super liked you: "${introPreview.slice(0, 90)}"`
+        : `${actorName} super liked you!`;
       break;
     case "missed_call":
       title = "Missed Call 📞";

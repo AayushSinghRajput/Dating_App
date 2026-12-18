@@ -19,6 +19,7 @@ import { createOrGetChat } from "@/services/chatService";
 import { blockUserApi, recordProfileView, DiscoveryProfile } from "@/services/profileService";
 import { reportUserApi } from "@/services/reportService";
 import { likeProfile } from "@/services/matchService";
+import IntroModal, { IntroPromptContext } from "@/src/components/IntroModal";
 import { useTheme } from "@/contexts/ThemeContext";
 import { getImageSource } from "@/src/utils/imageSource";
 import { showReportReasonPicker } from "@/src/utils/reportFlow";
@@ -31,13 +32,26 @@ import Badge from "@/src/components/ui/Badge";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const BLURHASH = "L5H2EC=PM+yV0g-mq.wG9c010J}I";
 
+type DetailContext = "discovery" | "incoming_like" | "match";
+
+type UserDetailPayload = DiscoveryProfile & {
+  introMessage?: string;
+  promptQuestion?: string;
+  promptAnswer?: string;
+};
+
 export default function UserDetail() {
   const params = useLocalSearchParams();
-  const user = params.user ? (JSON.parse(params.user as string) as DiscoveryProfile) : null;
+  const user = params.user ? (JSON.parse(params.user as string) as UserDetailPayload) : null;
+  const detailContext = (params.context as DetailContext) || "discovery";
   const router = useRouter();
   const { colors } = useTheme();
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
   const [liked, setLiked] = useState(false);
+  const [matchedNow, setMatchedNow] = useState(detailContext === "match");
+  const [introModalVisible, setIntroModalVisible] = useState(false);
+  const [introPrompt, setIntroPrompt] = useState<IntroPromptContext | null>(null);
+  const [introSent, setIntroSent] = useState(false);
 
   useEffect(() => {
     const targetUserId = user?.userId || user?.id;
@@ -75,9 +89,9 @@ export default function UserDetail() {
     setLiked(true);
     try {
       const response = await likeProfile(user.id);
-      // On a match, both users get a real-time "match" notification that
-      // triggers the full-screen celebration — nothing extra needed here.
-      if (!response?.match) {
+      if (response?.match) {
+        setMatchedNow(true);
+      } else {
         Toast.show({ type: "info", text1: "Profile Liked ❤️", text2: `You liked ${user.name || "this user"}.` });
       }
     } catch (error: any) {
@@ -86,39 +100,89 @@ export default function UserDetail() {
     }
   };
 
+  const canDirectChat = matchedNow || detailContext === "match";
+
   const handleMessage = async () => {
-    try {
-      const chat = await createOrGetChat(user.userId || user.id);
-      router.push({
-        pathname: "/screen/ChatDetail/[chatId]",
-        params: {
-          chatId: chat._id,
-          name: user.name,
-          avatar: user.profileImage,
-          otherUserId: user.userId || user.id,
-        },
-      });
-    } catch (error: any) {
-      Toast.show({ type: "error", text1: "Failed to open chat", text2: error.message });
+    if (canDirectChat) {
+      try {
+        const chat = await createOrGetChat(user.userId || user.id);
+        router.push({
+          pathname: "/screen/ChatDetail/[chatId]",
+          params: {
+            chatId: chat._id,
+            name: user.name,
+            avatar: user.profileImage,
+            otherUserId: user.userId || user.id,
+          },
+        });
+      } catch (error: any) {
+        Toast.show({ type: "error", text1: "Failed to open chat", text2: error.message });
+      }
+      return;
     }
+
+    if (detailContext === "incoming_like") {
+      Toast.show({
+        type: "info",
+        text1: "Match to unlock chat",
+        text2: `Tap ♥ to like ${user.name || "them"} back and start chatting!`,
+      });
+      return;
+    }
+
+    if (introSent) {
+      Toast.show({
+        type: "info",
+        text1: "Intro Already Sent",
+        text2: `Chat unlocks as soon as ${user.name || "they"} match back.`,
+      });
+      return;
+    }
+
+    setIntroPrompt(null);
+    setIntroModalVisible(true);
   };
 
   const handleReplyToPrompt = async (question: string, answer: string) => {
-    try {
-      const chat = await createOrGetChat(user.userId || user.id);
-      router.push({
-        pathname: "/screen/ChatDetail/[chatId]",
-        params: {
-          chatId: chat._id,
-          name: user.name,
-          avatar: user.profileImage,
-          otherUserId: user.userId || user.id,
-          prefill: `"${question}"\n"${answer}"\n\n`,
-        },
-      });
-    } catch (error: any) {
-      Toast.show({ type: "error", text1: "Failed to open chat", text2: error.message });
+    if (canDirectChat) {
+      try {
+        const chat = await createOrGetChat(user.userId || user.id);
+        router.push({
+          pathname: "/screen/ChatDetail/[chatId]",
+          params: {
+            chatId: chat._id,
+            name: user.name,
+            avatar: user.profileImage,
+            otherUserId: user.userId || user.id,
+            prefill: `"${question}"\n"${answer}"\n\n`,
+          },
+        });
+      } catch (error: any) {
+        Toast.show({ type: "error", text1: "Failed to open chat", text2: error.message });
+      }
+      return;
     }
+
+    if (detailContext === "incoming_like") {
+      Toast.show({
+        type: "info",
+        text1: "Match to unlock chat",
+        text2: `Tap ♥ to like ${user.name || "them"} back and reply!`,
+      });
+      return;
+    }
+
+    if (introSent) {
+      Toast.show({
+        type: "info",
+        text1: "Intro Already Sent",
+        text2: `Chat unlocks as soon as ${user.name || "they"} match back.`,
+      });
+      return;
+    }
+
+    setIntroPrompt({ question, answer });
+    setIntroModalVisible(true);
   };
 
   const handleBlock = () => {
@@ -274,6 +338,47 @@ export default function UserDetail() {
           )}
         </View>
 
+        {/* Incoming Intro Banner (when opened from Likes You) */}
+        {detailContext === "incoming_like" && user.introMessage && (
+          <View
+            style={[
+              styles.section,
+              {
+                backgroundColor: colors.accentSoft,
+                borderWidth: 1,
+                borderColor: colors.accentSoftPressed,
+                shadowColor: colors.shadow,
+              },
+            ]}
+          >
+            <View style={styles.sectionHeader}>
+              <Ionicons name="chatbubble-ellipses" size={20} color={colors.accent} />
+              <Text style={[typography.h3, { color: colors.accent }]}>
+                Intro from {user.name || "them"}
+              </Text>
+            </View>
+            {user.promptQuestion && user.promptAnswer && (
+              <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
+                On “{user.promptQuestion}”: “{user.promptAnswer}”
+              </Text>
+            )}
+            <Text style={[typography.body, { color: colors.text, fontWeight: "600" }]}>
+              “{user.introMessage}”
+            </Text>
+            {!liked && !matchedNow && (
+              <Pressable
+                style={[styles.replyButton, { backgroundColor: colors.accent, marginTop: spacing.md }]}
+                onPress={handleLike}
+                accessibilityRole="button"
+                accessibilityLabel={`Like ${user.name || "this user"} back to match`}
+              >
+                <Ionicons name="heart" size={14} color="#fff" />
+                <Text style={styles.replyButtonText}>Like Back to Chat</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
         {/* Bio Section */}
         {user.aboutMe && (
           <View style={[styles.section, { backgroundColor: colors.surface, shadowColor: colors.shadow }]}>
@@ -425,6 +530,19 @@ export default function UserDetail() {
           </View>
         )}
       </ScrollView>
+
+      <IntroModal
+        visible={introModalVisible}
+        targetProfileId={user.id}
+        targetName={user.name || "User"}
+        targetAvatar={user.profileImage}
+        prompt={introPrompt}
+        onClose={() => setIntroModalVisible(false)}
+        onSuccess={({ matched }) => {
+          setIntroSent(true);
+          if (matched) setMatchedNow(true);
+        }}
+      />
     </View>
   );
 }

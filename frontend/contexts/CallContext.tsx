@@ -534,11 +534,21 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       cleanup();
     };
 
+    const handleCallBlocked = ({ reason }: { callId?: string; reason?: string }) => {
+      Toast.show({
+        type: "info",
+        text1: "Call unavailable",
+        text2: reason || "Exchange at least one message each before calling.",
+      });
+      cleanup();
+    };
+
     socket.on("incomingCall", handleIncomingCall);
     socket.on("callAnswered", handleCallAnswered);
     socket.on("iceCandidate", handleIceCandidate);
     socket.on("callRejected", handleCallRejected);
     socket.on("callEnded", handleCallEnded);
+    socket.on("callBlocked", handleCallBlocked);
 
     return () => {
       declineSub?.remove?.();
@@ -550,6 +560,7 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
       socket.off("iceCandidate", handleIceCandidate);
       socket.off("callRejected", handleCallRejected);
       socket.off("callEnded", handleCallEnded);
+      socket.off("callBlocked", handleCallBlocked);
     };
   }, [cleanup, flushPendingCandidates, handleIncomingCall]);
 

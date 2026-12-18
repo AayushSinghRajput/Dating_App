@@ -2,6 +2,7 @@ import Chat from "../models/chatModel.js";
 import Message from "../models/messageModel.js";
 import Profile from "../models/profileModel.js";
 import { isBlockedEitherWay } from "../utils/block.js";
+import { areUsersMatched } from "../utils/matchGate.js";
 import { moderateContent } from "../utils/moderation.js";
 import { logEvent } from "../services/recommendation/eventLogger.js";
 import { sendPushToUser } from "../services/pushNotificationService.js";
@@ -120,6 +121,12 @@ async function assertCanMessage(chatId, senderId) {
   if (otherParticipant && (await isBlockedEitherWay(senderId, otherParticipant))) {
     const err = new Error("You can't message this user.");
     err.status = 403;
+    throw err;
+  }
+  if (otherParticipant && !(await areUsersMatched(senderId, otherParticipant))) {
+    const err = new Error("Match with this user first to send messages.");
+    err.status = 403;
+    err.matchRequired = true;
     throw err;
   }
   return chat;

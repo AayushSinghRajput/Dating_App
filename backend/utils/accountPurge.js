@@ -6,6 +6,7 @@ import Notification from "../models/notificationModel.js";
 import Report from "../models/reportModel.js";
 import Ticket from "../models/ticketModel.js";
 import ModerationFlag from "../models/moderationFlagModel.js";
+import LikeIntro from "../models/likeIntroModel.js";
 import RecommendationEvent from "../models/recommendationEventModel.js";
 import RecommendationImpression from "../models/recommendationImpressionModel.js";
 import { destroyCloudinaryAssets } from "./cloudinaryHelper.js";
@@ -83,6 +84,7 @@ export async function purgeUserAccountData(userId) {
       : Message.deleteMany({ sender: userId }),
     chatIds.length > 0 ? Chat.deleteMany({ _id: { $in: chatIds } }) : Promise.resolve(),
     Notification.deleteMany({ $or: [{ user: userId }, { fromUser: userId }] }),
+    LikeIntro.deleteMany({ $or: [{ fromUser: userId }, { toUser: userId }] }),
     Report.deleteMany({ $or: [{ reporter: userId }, { reportedUser: userId }] }),
     Ticket.deleteMany({ user: userId }),
     ModerationFlag.deleteMany({ user: userId }),

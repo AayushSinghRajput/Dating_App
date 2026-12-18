@@ -88,6 +88,29 @@ export default function ChatDetail() {
     messages.find((m) => !m.fromMe && m.senderAvatar)?.senderAvatar ||
     "";
 
+  // Calls unlock only after both matched users have exchanged at least one
+  // real message (enforced on the server too via canUsersCall).
+  const canCall = useMemo(() => {
+    const realMessages = messages.filter(
+      (m) => !m.deleted && (!m.type || m.type !== "call"),
+    );
+    const hasMine = realMessages.some((m) => m.fromMe);
+    const hasTheirs = realMessages.some((m) => !m.fromMe);
+    return hasMine && hasTheirs;
+  }, [messages]);
+
+  const handleStartCall = (type: "audio" | "video") => {
+    if (!canCall) {
+      Toast.show({
+        type: "info",
+        text1: "Calls unlock after a reply",
+        text2: "Exchange at least one message each to unlock audio & video calls.",
+      });
+      return;
+    }
+    startCall(targetUserId, chatId, type, targetName, targetAvatar);
+  };
+
   // While this screen is open, the global chat-notification listener skips
   // toasting for messages that belong to this exact conversation.
   useEffect(() => {
@@ -713,18 +736,20 @@ export default function ChatDetail() {
           </View>
           <View style={styles.headerIcons}>
             <Pressable
-              style={styles.iconButton}
-              onPress={() =>
-                startCall(targetUserId, chatId, "audio", targetName, targetAvatar)
-              }
+              style={[styles.iconButton, !canCall && { opacity: 0.4 }]}
+              onPress={() => handleStartCall("audio")}
+              accessibilityRole="button"
+              accessibilityLabel="Start audio call"
+              accessibilityState={{ disabled: !canCall }}
             >
               <Ionicons name="call-outline" size={22} color={colors.accent} />
             </Pressable>
             <Pressable
-              style={styles.iconButton}
-              onPress={() =>
-                startCall(targetUserId, chatId, "video", targetName, targetAvatar)
-              }
+              style={[styles.iconButton, !canCall && { opacity: 0.4 }]}
+              onPress={() => handleStartCall("video")}
+              accessibilityRole="button"
+              accessibilityLabel="Start video call"
+              accessibilityState={{ disabled: !canCall }}
             >
               <Ionicons
                 name="videocam-outline"
