@@ -23,7 +23,7 @@
 | **Do you provide a way for users to request that their data be deleted?** | **Yes** | Users can delete their data in-app (Settings ➔ Delete Account) or via web URL. |
 | **Add a link that users can use to request that their account and associated data be deleted:** | `https://soulmate-server-kx0e.onrender.com/delete-account` | Verified web form accessible to all users even without the app installed. |
 | **Does your app allow users to delete their account from within the app?** | **Yes** | Accessible in: `Settings ➔ Delete Account`. Typing `DELETE` permanently wipes account and assets. |
-| **Do you retain any data after account deletion?** | **Yes** *(Financial & compliance records only)* | Profile, photos, matches, messages, notification tokens, reports, and recommendation logs are permanently purged. Only financial `Transaction` / purchase history records (and compliance/audit logs) are retained for tax, accounting, refund, and fraud-prevention obligations. |
+| **Do you retain any data after account deletion?** | **Yes** *(Compliance & audit logs only)* | Profile, photos, matches, messages, notification tokens, reports, and recommendation logs are permanently purged. Only minimal compliance and security/audit logs are retained where required by law and fraud-prevention obligations. |
 
 ---
 
@@ -46,8 +46,8 @@ Check the boxes for the following categories and data types:
   - [x] Photos (Profile gallery photos and selfie verification image)
 - [x] **Audio files**
   - [x] Voice or sound recordings (Voice intro/notes and peer-to-peer voice calling)
-- [x] **Financial info**
-  - [x] Purchase history (Subscription plans, transaction IDs, amounts, and payment provider receipts)
+- [ ] **Financial info** *(Not collected in the Play Store v1.0 build — no in-app purchase or external checkout flow is included)*
+  - [ ] Purchase history
 - [ ] **App info and performance** *(Not collected in v1.0 — no crash-reporting or analytics SDK is bundled; check only if Sentry/Crashlytics is added later)*
   - [ ] Crash logs
   - [ ] Diagnostics
@@ -180,15 +180,9 @@ When Google Play Console asks detailed questions for each checked data type, use
 
 ---
 
-### H. Financial Info
+### H. Financial Info *(Not Collected in v1.0)*
 
-#### 1. Purchase history
-- **Collected or Shared?** ➔ **Collected** (Processed via authorized payment providers; card/bank credentials are never stored on our servers)
-- **Is this data processed ephemerally?** ➔ **No** (Stored as transaction records for subscription fulfillment, refund handling, and financial/tax compliance)
-- **Is this data required or optional?** ➔ **Optional / User can choose** (Only collected when the user chooses to purchase a paid subscription or feature)
-- **Why is this data collected?**
-  - [x] **App functionality** (Grants and manages active premium subscriptions and billing status)
-  - [x] **Fraud prevention, security, and compliance** (Prevents duplicate/replayed transactions and satisfies financial, tax, and audit requirements)
+> **Note:** The Play Store v1.0 `.aab` build does **not** include in-app purchases, subscriptions checkout, or external payment flows. Leave **Financial info / Purchase history** unchecked in Google Play Console unless paid billing is introduced in a future release.
 
 ---
 
@@ -206,7 +200,6 @@ When Google Play Console asks detailed questions for each checked data type, use
 | **Messages** | In-app Messages | Yes | No | No | App Functionality, Safety & Moderation |
 | **Photos/Videos**| Photos | Yes | No | No | App Functionality, Photo Verification Badge |
 | **Audio** | Voice recordings / Calls | Yes | No | Mixed | App Functionality (Voice Notes & VoIP Calls) |
-| **Financial Info** | Purchase history | Yes | No | No | App Functionality, Fraud Prevention & Compliance |
 | **Device IDs** | Push token / Device ID | Yes | No | No | Push Notifications, VoIP Alerts, Fraud Prevention |
 
 ---
@@ -215,4 +208,4 @@ When Google Play Console asks detailed questions for each checked data type, use
 - **Data Encryption**: All data is encrypted in transit over HTTPS/TLS and secure WebSockets (WSS).
 - **Data Sharing**: Zero user data is sold to data brokers or shared with third-party advertising networks.
 - **Account Deletion Link**: `https://soulmate-server-kx0e.onrender.com/delete-account`
-- **In-App Deletion**: Built-in at `Settings ➔ Delete Account` (purges personal, social, media, and chat data; retains only financial `Transaction` records and compliance/audit logs).
+- **In-App Deletion**: Built-in at `Settings ➔ Delete Account` (purges personal, social, media, and chat data; retains only minimal compliance and security/audit logs where required by law).
