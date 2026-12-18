@@ -60,10 +60,6 @@ services:
       - key: ALLOWED_ORIGINS
         value: https://soulmate-server-kx0e.onrender.com,https://dating-app-admin-panel-sigma.vercel.app
 
-      # --- Referral / deep linking ---
-      - key: APP_DEEP_LINK_SCHEME
-        value: datingapp
-
       # --- Google Sign-In ---
       # Web OAuth Client ID + comma-separated Android OAuth Client IDs (local debug + EAS release)
       - key: GOOGLE_CLIENT_ID
