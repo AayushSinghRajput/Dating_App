@@ -7,7 +7,7 @@ const settings = [
   { id: "13", title: "Safety Center", icon: "shield-half-outline" },
   { id: "14", title: "Invite Friends", icon: "gift-outline" },
   { id: "3", title: "Notifications", icon: "notifications-outline" },
-  { id: "4", title: "Payment & Subscriptions", icon: "card-outline" },
+  { id: "4", title: "Membership & Perks", icon: "sparkles-outline" },
   { id: "5", title: "Blocked Users", icon: "ban-outline" },
   { id: "6", title: "Language", icon: "language-outline" },
   { id: "7", title: "Help & Support", icon: "help-circle-outline" },

@@ -8,18 +8,6 @@ const appConfigSchema = new mongoose.Schema(
       unique: true,
       default: "global_dating_config",
     },
-    freeDailySwipeLimit: {
-      type: Number,
-      default: 50,
-    },
-    premiumDailySwipeLimit: {
-      type: Number,
-      default: 9999,
-    },
-    freeSuperLikesPerWeek: {
-      type: Number,
-      default: 1,
-    },
     boostDurationMinutes: {
       type: Number,
       default: 30,

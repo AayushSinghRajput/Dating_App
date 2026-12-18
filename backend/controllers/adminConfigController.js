@@ -22,9 +22,6 @@ export const getAppConfig = async (req, res) => {
 // @access  Private/Admin
 export const updateAppConfig = async (req, res) => {
   const allowedFields = [
-    "freeDailySwipeLimit",
-    "premiumDailySwipeLimit",
-    "freeSuperLikesPerWeek",
     "boostDurationMinutes",
     "defaultDiscoveryRadiusKm",
     "maxDiscoveryRadiusKm",
@@ -68,9 +65,6 @@ export const getClientConfig = async (req, res) => {
       let config = await AppConfig.findOne({ key: "global_dating_config" }).lean();
       if (!config) {
         config = {
-          freeDailySwipeLimit: 50,
-          premiumDailySwipeLimit: 9999,
-          freeSuperLikesPerWeek: 1,
           boostDurationMinutes: 30,
           defaultDiscoveryRadiusKm: 50,
           maxDiscoveryRadiusKm: 150,
@@ -81,9 +75,6 @@ export const getClientConfig = async (req, res) => {
 
       return {
         limits: {
-          freeDailySwipeLimit: config.freeDailySwipeLimit,
-          premiumDailySwipeLimit: config.premiumDailySwipeLimit,
-          freeSuperLikesPerWeek: config.freeSuperLikesPerWeek,
           boostDurationMinutes: config.boostDurationMinutes,
           defaultDiscoveryRadiusKm: config.defaultDiscoveryRadiusKm,
           maxDiscoveryRadiusKm: config.maxDiscoveryRadiusKm,

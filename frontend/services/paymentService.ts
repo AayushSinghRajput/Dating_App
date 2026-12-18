@@ -13,36 +13,26 @@ export const invalidatePremiumStatusCache = (): void => {
 export interface PlanPerks {
   likesPerDay: number;
   superLikesPerDay: number;
-  superLikesPerMonth?: number;
   rewindsPerMonth: number;
   boostsPerDay: number;
   seeWhoLikedYou: boolean;
-  priorityMatches: boolean;
-  passportMode: boolean;
   adFree: boolean;
 }
 
 export interface PlanFeatureItem {
   title: string;
   description?: string;
-  includedInFree?: boolean;
 }
 
 export interface SubscriptionPlan {
   _id: string;
   planId: string;
   name: string;
-  tier: string;
-  billingInterval: string;
-  durationDays: number;
-  price: number;
-  currency: string;
-  discountPercentage: number;
+  tier?: string;
   description?: string;
   perks: PlanPerks;
   features?: PlanFeatureItem[];
   active: boolean;
-  isPopular: boolean;
   isDefault?: boolean;
   sortOrder?: number;
 }
@@ -58,11 +48,7 @@ export interface PlanTier {
 }
 
 export interface PremiumStatus {
-  isPremium: boolean;
   currentPlan: string;
-  premiumStartedAt?: string | null;
-  premiumExpiresAt: string | null;
-  daysRemaining: number;
   perks?: PlanPerks;
   likesUsedToday: number;
   likesRemaining: number | null;

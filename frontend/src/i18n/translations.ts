@@ -117,7 +117,6 @@ export interface Translations {
     safetyCenter: string;
     inviteFriends: string;
     notifications: string;
-    payment: string;
     blockedUsers: string;
     language: string;
     helpSupport: string;
@@ -258,7 +257,6 @@ export const translations: Record<LanguageCode, Translations> = {
       safetyCenter: "Safety Center",
       inviteFriends: "Invite Friends",
       notifications: "Notifications",
-      payment: "Payment & Subscriptions",
       blockedUsers: "Blocked Users",
       language: "Language",
       helpSupport: "Help & Support",
@@ -398,7 +396,6 @@ export const translations: Record<LanguageCode, Translations> = {
       safetyCenter: "सुरक्षा केन्द्र",
       inviteFriends: "साथीहरूलाई आमन्त्रण",
       notifications: "सूचनाहरू",
-      payment: "भुक्तानी र सदस्यता",
       blockedUsers: "अवरुद्ध प्रयोगकर्ताहरू",
       language: "भाषा",
       helpSupport: "मद्दत र समर्थन",
@@ -538,7 +535,6 @@ export const translations: Record<LanguageCode, Translations> = {
       safetyCenter: "सुरक्षा केंद्र",
       inviteFriends: "मित्रों को आमंत्रित करें",
       notifications: "सूचनाएं",
-      payment: "भुगतान और सदस्यता",
       blockedUsers: "अवरुद्ध उपयोगकर्ता",
       language: "भाषा",
       helpSupport: "सहायता और समर्थन",

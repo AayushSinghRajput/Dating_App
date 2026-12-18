@@ -9,7 +9,6 @@ import {
   ToggleLeft,
   ToggleRight,
   RefreshCw,
-  Crown,
   Percent,
   Layers,
 } from "lucide-react";
@@ -24,7 +23,6 @@ interface FeatureFlag {
   enabled: boolean;
   rolloutPercentage: number;
   minimumAppVersion: string;
-  targetTiers: string[];
   createdAt: string;
 }
 
@@ -42,7 +40,6 @@ export default function FeatureFlagsPage() {
   const [enabled, setEnabled] = useState(true);
   const [rolloutPercentage, setRolloutPercentage] = useState<number>(100);
   const [minimumAppVersion, setMinimumAppVersion] = useState("1.0.0");
-  const [targetTiers, setTargetTiers] = useState<string[]>(["free", "premium"]);
 
   const fetchFlags = async () => {
     setLoading(true);
@@ -109,7 +106,6 @@ export default function FeatureFlagsPage() {
         enabled,
         rolloutPercentage,
         minimumAppVersion,
-        targetTiers,
       });
 
       setNotification({ type: "success", text: "Feature flag created!" });
@@ -127,15 +123,12 @@ export default function FeatureFlagsPage() {
 
   const activeCount = flags.filter((f) => f.enabled).length;
   const canaryCount = flags.filter((f) => f.enabled && f.rolloutPercentage < 100).length;
-  const vipOnlyCount = flags.filter(
-    (f) => f.targetTiers.includes("premium") && !f.targetTiers.includes("free")
-  ).length;
 
   return (
     <div className="flex-1 flex flex-col bg-slate-950 text-slate-100 min-h-screen">
       <Header
         title="Dynamic Feature Flag Engine"
-        description="Toggle app features without app store approvals, manage canary percentage rollouts, and gate VIP-exclusive capabilities."
+        description="Toggle app features without app store approvals and manage canary percentage rollouts."
       />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 flex-1 max-w-7xl w-full mx-auto">
@@ -162,7 +155,7 @@ export default function FeatureFlagsPage() {
         )}
 
         {/* Top Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
@@ -200,19 +193,6 @@ export default function FeatureFlagsPage() {
               {canaryCount}
             </div>
             <p className="text-[11px] text-slate-500 mt-1">Active with &lt; 100% cohort ratio</p>
-          </div>
-
-          <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-rose-400 uppercase tracking-wider">
-                VIP Exclusive
-              </span>
-              <Crown className="w-5 h-5 text-rose-400" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-rose-400 mt-2">
-              {vipOnlyCount}
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1">Gated to premium subscribers</p>
           </div>
         </div>
 
@@ -267,12 +247,6 @@ export default function FeatureFlagsPage() {
                       <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 font-mono">
                         min v{flag.minimumAppVersion}
                       </span>
-                      {flag.targetTiers.length === 1 && flag.targetTiers[0] === "premium" && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold uppercase flex items-center gap-1">
-                          <Crown className="w-3 h-3" />
-                          <span>VIP Only</span>
-                        </span>
-                      )}
                     </div>
 
                     <p className="text-xs text-slate-400 leading-relaxed">
@@ -424,20 +398,6 @@ export default function FeatureFlagsPage() {
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500 font-mono"
                     />
                   </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
-                    Target User Tiers
-                  </label>
-                  <select
-                    value={targetTiers.length === 1 && targetTiers[0] === "premium" ? "premium" : "all"}
-                    onChange={(e) => setTargetTiers(e.target.value === "premium" ? ["premium"] : ["free", "premium"])}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-500"
-                  >
-                    <option value="all">All Daters (Free & Premium)</option>
-                    <option value="premium">VIP Subscribers Only</option>
-                  </select>
                 </div>
 
                 <div className="pt-2 flex items-center justify-between">

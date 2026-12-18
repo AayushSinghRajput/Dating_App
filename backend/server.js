@@ -24,13 +24,11 @@ import reportRoutes from "./routes/reportRoutes.js";
 import safetyRoutes from "./routes/safetyRoutes.js";
 import referralRoutes from "./routes/referralRoutes.js";
 import premiumRoutes from "./routes/premiumRoutes.js";
-import paymentRoutes from "./routes/paymentRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import callRoutes from "./routes/callRoutes.js";
 import legalRoutes from "./routes/legalRoutes.js";
 import configRoutes from "./routes/configRoutes.js";
 import AppConfig from "./models/appConfigModel.js";
-import { startSubscriptionExpiryJob } from "./jobs/subscriptionExpiry.js";
 
 dotenv.config();
 validateEnv();
@@ -159,13 +157,11 @@ app.use("/api/reports", reportRoutes);
 app.use("/api/safety", safetyRoutes);
 app.use("/api/referrals", referralRoutes);
 app.use("/api/premium", premiumRoutes);
-app.use("/api/payments", paymentRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/calls", callRoutes);
 app.use("/api/config", configRoutes);
 app.use("/api/plans", configRoutes);
 app.use("/api/flags", configRoutes);
-app.use("/api/coupons", configRoutes);
 app.use("/api/announcements", configRoutes);
 app.use("/", legalRoutes);
 
@@ -191,7 +187,6 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
-  startSubscriptionExpiryJob();
 });
 
 function gracefulShutdown(signal) {

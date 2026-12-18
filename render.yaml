@@ -64,10 +64,6 @@ services:
       - key: APP_DEEP_LINK_SCHEME
         value: datingapp
 
-      # --- Premium subscription ---
-      - key: PREMIUM_PLAN_PRICE_NPR
-        value: "500"
-
       # --- Google Sign-In ---
       # Web OAuth Client ID + comma-separated Android OAuth Client IDs (local debug + EAS release)
       - key: GOOGLE_CLIENT_ID

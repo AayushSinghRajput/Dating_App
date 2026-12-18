@@ -17,7 +17,7 @@ const announcementSchema = new mongoose.Schema(
     },
     targetSegment: {
       type: String,
-      enum: ["all", "free", "premium", "new_users"],
+      enum: ["all", "unverified", "new_users"],
       default: "all",
     },
     ctaText: {

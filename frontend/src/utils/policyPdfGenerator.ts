@@ -42,7 +42,7 @@ export const SOULMATE_POLICY_SECTIONS: PolicySectionData[] = [
     highlights: [
       "Smart Matchmaking: Matching compatible singles based on mutual preferences and distance.",
       "Safety Screening: Automated fraud detection, harassment prevention, and anti-spam filters.",
-      "Customer Support: Resolving inquiries, billing questions, and trust reports.",
+      "Customer Support: Resolving inquiries, account support, and trust reports.",
       "Continuous Improvement: Analyzing aggregate trends to optimize discovery quality.",
     ],
   },
@@ -76,7 +76,7 @@ export const SOULMATE_POLICY_SECTIONS: PolicySectionData[] = [
     highlights: [
       "Incognito Mode: Browse in stealth mode where only people you've liked can discover you.",
       "Right to Access & Portability: Download a copy of your personal data archive.",
-      "Right to Erasure: Permanent account deletion irreversibly scrubs your profile, media, and messages (financial transaction records are retained only for legal/tax compliance).",
+      "Right to Erasure: Permanent account deletion irreversibly scrubs your profile, media, and messages.",
     ],
   },
   {
@@ -100,7 +100,7 @@ export const SOULMATE_POLICY_SECTIONS: PolicySectionData[] = [
     id: "9",
     title: "9. Data Retention Policy",
     content:
-      "We retain your personal profile, media, and chat data only while your account is active. When you delete your account, your profile is immediately hidden and all associated media, match histories, and chat logs are permanently purged. Financial transaction and purchase history records (along with compliance/audit logs) are retained only as required for tax, accounting, refund, and fraud-prevention obligations.",
+      "We retain your personal profile, media, and chat data only while your account is active. When you delete your account, your profile is immediately hidden and all associated media, match histories, and chat logs are permanently purged.",
   },
   {
     id: "10",

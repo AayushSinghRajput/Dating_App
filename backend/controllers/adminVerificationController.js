@@ -40,7 +40,7 @@ export const listVerifications = async (req, res) => {
 
   const [profiles, total] = await Promise.all([
     Profile.find(filter)
-      .populate("user", "username email createdAt banned isPremium lastActiveAt")
+      .populate("user", "username email createdAt banned lastActiveAt")
       .select("user name photos profileImage verificationPhoto verified updatedAt createdAt")
       .sort({ updatedAt: -1 })
       .skip((pageNum - 1) * pageSize)

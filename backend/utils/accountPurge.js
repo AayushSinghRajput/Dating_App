@@ -13,8 +13,8 @@ import { invalidateAuthUserCache } from "../middleware/authMiddleware.js";
 
 /**
  * Permanently purges a user's personal, social, messaging, recommendation, and
- * media data. Financial Transaction records and admin compliance/audit records
- * (AuditLog, resolved DeletionRequest) are intentionally retained.
+ * media data. Admin compliance/audit records (AuditLog, resolved DeletionRequest)
+ * are intentionally retained.
  */
 export async function purgeUserAccountData(userId) {
   const profile = await Profile.findOne({ user: userId });

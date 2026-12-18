@@ -27,7 +27,7 @@ export const listBannedDevices = async (req, res) => {
     const [devices, total] = await Promise.all([
       DeviceBlacklist.find(query)
         .populate("bannedBy", "username email")
-        .populate("associatedAccounts", "username email banned isPremium")
+        .populate("associatedAccounts", "username email banned")
         .sort({ createdAt: -1 })
         .skip((pageNum - 1) * pageSize)
         .limit(pageSize)
@@ -223,7 +223,7 @@ export const getDeviceClusters = async (req, res) => {
     const enrichedClusters = await Promise.all(
       deviceClusters.map(async (c) => {
         const users = await User.find({ _id: { $in: c.userIds } })
-          .select("username email banned isPremium trustScore createdAt lastActiveAt")
+          .select("username email banned trustScore createdAt lastActiveAt")
           .limit(6)
           .lean();
 

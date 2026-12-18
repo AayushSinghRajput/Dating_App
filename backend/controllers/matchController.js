@@ -69,7 +69,6 @@ export const getLikedByProfiles = async (req, res) => {
   if (!entitlements.perks.seeWhoLikedYou) {
     return res.status(403).json({
       message: "Seeing who liked you is currently unavailable.",
-      requiresUpgrade: true,
     });
   }
 

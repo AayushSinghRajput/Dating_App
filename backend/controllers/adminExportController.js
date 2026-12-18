@@ -2,7 +2,6 @@ import User from "../models/userModel.js";
 import Profile from "../models/profileModel.js";
 import Chat from "../models/chatModel.js";
 import Message from "../models/messageModel.js";
-import Transaction from "../models/transactionModel.js";
 import Report from "../models/reportModel.js";
 import { logAdminAction } from "../utils/auditLogger.js";
 
@@ -12,10 +11,9 @@ import { logAdminAction } from "../utils/auditLogger.js";
 export const exportUserData = async (req, res) => {
   const { userId } = req.params;
 
-  const [user, profile, transactions, reportsFiled, reportsReceived, chats] = await Promise.all([
+  const [user, profile, reportsFiled, reportsReceived, chats] = await Promise.all([
     User.findById(userId).select("-password -resetPasswordToken -resetPasswordExpires").lean(),
     Profile.findOne({ user: userId }).lean(),
-    Transaction.find({ user: userId }).sort({ createdAt: -1 }).lean(),
     Report.find({ reporter: userId }).lean(),
     Report.find({ reportedUser: userId }).lean(),
     Chat.find({ participants: userId }).lean(),
@@ -47,8 +45,6 @@ export const exportUserData = async (req, res) => {
       emailVerified: user.emailVerified,
       createdAt: user.createdAt,
       lastActiveAt: user.lastActiveAt,
-      isPremium: user.isPremium,
-      premiumExpiresAt: user.premiumExpiresAt,
       notificationPreferences: user.notificationPreferences,
       emergencyContacts: user.emergencyContacts,
     },
@@ -59,7 +55,6 @@ export const exportUserData = async (req, res) => {
       totalSuperLikesSent: profile?.superLikes?.length || 0,
       totalMatches: profile?.matches?.length || 0,
     },
-    financialRecords: transactions,
     trustAndSafety: {
       reportsFiledByDater: reportsFiled.length,
       reportsReceivedAgainstDater: reportsReceived.length,

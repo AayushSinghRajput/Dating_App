@@ -223,7 +223,7 @@ export default function AdminRolesPage() {
             <div className="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-2">
               {analysts}
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">Revenue, cohorts & algorithm health</p>
+            <p className="text-[11px] text-slate-500 mt-1">Cohorts, funnel & algorithm health</p>
           </div>
         </div>
 

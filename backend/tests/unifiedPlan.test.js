@@ -74,15 +74,6 @@ describe("Unified All-Access Plan", () => {
     mock.method(Plan, "findOne", () => ({
       lean: async () => DEFAULT_PLANS[0],
     }));
-    mock.method(User, "findById", () => ({
-      select: () => ({
-        lean: async () => ({
-          _id: "user_1",
-          isPremium: false,
-          currentPlan: "free",
-        }),
-      }),
-    }));
 
     const entitlements = await getUserPlanEntitlements("user_1");
     assert.equal(entitlements.currentPlan, "free");
@@ -105,11 +96,6 @@ describe("Unified All-Access Plan", () => {
     mock.method(Plan, "updateMany", async () => ({ modifiedCount: 0 }));
     mock.method(Plan, "findOne", () => ({
       lean: async () => DEFAULT_PLANS[0],
-    }));
-    mock.method(User, "findById", () => ({
-      select: () => ({
-        lean: async () => ({ _id: "user_boost", isPremium: false, currentPlan: "free" }),
-      }),
     }));
 
     let saved = false;
@@ -150,7 +136,6 @@ describe("Repurposed Referrals & Bonus Super Likes", () => {
       _id: "ref_1",
       referralCount: 1,
       bonusSuperLikes: 2,
-      isPremium: false,
       deviceId: "dev_ref",
       lastIp: "1.1.1.1",
       async save() {
@@ -173,7 +158,6 @@ describe("Repurposed Referrals & Bonus Super Likes", () => {
 
     assert.equal(saved, true);
     assert.equal(result.rewarded, true);
-    assert.equal(referrerDoc.isPremium, false);
     assert.equal(referrerDoc.referralCount, 2);
     assert.equal(referrerDoc.bonusSuperLikes, 2 + REFERRAL_BONUS_SUPER_LIKES);
     assert.deepEqual(inviteeUpdate, {
@@ -227,8 +211,6 @@ describe("Repurposed Referrals & Bonus Super Likes", () => {
         _id: "user_sl",
         username: "tester",
         bonusSuperLikes: 3,
-        isPremium: false,
-        currentPlan: "free",
         notificationPreferences: { super_like: false },
       };
       return {

@@ -145,7 +145,7 @@ export default function Settings() {
   // Section 2: App Preferences
   const preferenceItems: SettingItemConfig[] = [
     {
-      id: "payment",
+      id: "membership",
       title: "Membership & Perks",
       subtitle: "Daily Boost, Super Likes & unlocked features",
       icon: "sparkles",
@@ -437,9 +437,9 @@ export default function Settings() {
                 </Pressable>
               )}
 
-              <View style={[styles.vipPill, { backgroundColor: "#fef3c7" }]}>
+              <View style={[styles.allAccessPill, { backgroundColor: "#fef3c7" }]}>
                 <Ionicons name="sparkles" size={12} color="#d97706" />
-                <Text style={styles.vipPillText}>All-Access</Text>
+                <Text style={styles.allAccessPillText}>All-Access</Text>
               </View>
             </View>
           </View>
@@ -452,7 +452,7 @@ export default function Settings() {
         {/* 2. Soulmate All-Access Membership Banner */}
         <Pressable
           style={({ pressed }) => [
-            styles.vipBannerOuter,
+            styles.allAccessBannerOuter,
             pressed && { transform: [{ scale: 0.99 }] },
           ]}
           onPress={() => {
@@ -464,21 +464,21 @@ export default function Settings() {
             colors={["#d97706", "#f59e0b", "#e63946"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={styles.vipBanner}
+            style={styles.allAccessBanner}
           >
-            <View style={styles.vipBannerContent}>
-              <View style={styles.vipBannerLeft}>
-                <View style={styles.vipTag}>
+            <View style={styles.allAccessBannerContent}>
+              <View style={styles.allAccessBannerLeft}>
+                <View style={styles.allAccessTag}>
                   <Ionicons name="sparkles" size={12} color="#ffffff" />
-                  <Text style={styles.vipTagText}>ALL FEATURES UNLOCKED</Text>
+                  <Text style={styles.allAccessTagText}>ALL FEATURES UNLOCKED</Text>
                 </View>
-                <Text style={styles.vipBannerTitle}>Soulmate All-Access</Text>
-                <Text style={styles.vipBannerSubtitle}>
+                <Text style={styles.allAccessBannerTitle}>Soulmate All-Access</Text>
+                <Text style={styles.allAccessBannerSubtitle}>
                   Unlimited Likes • 24h Profile Boost • {premium?.superLikesRemaining ?? 5} Super Likes Left
                 </Text>
               </View>
-              <View style={styles.upgradeBtn}>
-                <Text style={styles.upgradeBtnText}>Perks</Text>
+              <View style={styles.perksBtn}>
+                <Text style={styles.perksBtnText}>Perks</Text>
               </View>
             </View>
           </LinearGradient>
@@ -656,7 +656,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#059669",
   },
-  vipPill: {
+  allAccessPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
@@ -664,19 +664,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 8,
   },
-  vipPillText: {
+  allAccessPillText: {
     fontSize: 11,
     fontWeight: "800",
     color: "#d97706",
-  },
-  freePill: {
-    paddingVertical: 3,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-  },
-  freePillText: {
-    fontSize: 11,
-    fontWeight: "600",
   },
   editProfileBtn: {
     width: 38,
@@ -686,8 +677,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  /* VIP Banner */
-  vipBannerOuter: {
+  /* All-Access Banner */
+  allAccessBannerOuter: {
     marginHorizontal: 16,
     marginBottom: 16,
     borderRadius: 20,
@@ -698,20 +689,20 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 3,
   },
-  vipBanner: {
+  allAccessBanner: {
     padding: 16,
   },
-  vipBannerContent: {
+  allAccessBannerContent: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
   },
-  vipBannerLeft: {
+  allAccessBannerLeft: {
     flex: 1,
     gap: 2,
   },
-  vipTag: {
+  allAccessTag: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -722,38 +713,24 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     marginBottom: 4,
   },
-  vipTagText: {
+  allAccessTagText: {
     color: "#ffffff",
     fontSize: 9.5,
     fontWeight: "900",
     letterSpacing: 0.5,
   },
-  vipBannerTitle: {
+  allAccessBannerTitle: {
     color: "#ffffff",
     fontSize: 17,
     fontWeight: "800",
     letterSpacing: -0.2,
   },
-  vipBannerSubtitle: {
+  allAccessBannerSubtitle: {
     color: "rgba(255, 255, 255, 0.9)",
     fontSize: 12,
     lineHeight: 16,
   },
-  vipBannerAction: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  vipActionText: {
-    color: "#ffffff",
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  upgradeBtn: {
+  perksBtn: {
     backgroundColor: "#ffffff",
     paddingVertical: 8,
     paddingHorizontal: 14,
@@ -764,7 +741,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
   },
-  upgradeBtnText: {
+  perksBtnText: {
     color: "#e63946",
     fontSize: 13,
     fontWeight: "800",

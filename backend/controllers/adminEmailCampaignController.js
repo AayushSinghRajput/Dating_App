@@ -61,8 +61,6 @@ export const sendEmailCampaign = async (req, res) => {
   if (campaign.targetSegment === "inactive") {
     const sixtyDaysAgo = new Date(Date.now() - 60 * DAY_MS);
     filter.$or = [{ lastActiveAt: { $lt: sixtyDaysAgo } }, { lastActiveAt: null, createdAt: { $lt: sixtyDaysAgo } }];
-  } else if (campaign.targetSegment === "free_users") {
-    filter.isPremium = false;
   } else if (campaign.targetSegment === "unverified") {
     const unverifiedProfiles = await Profile.find({ verified: false }).select("user").lean();
     filter._id = { $in: unverifiedProfiles.map((p) => p.user) };

@@ -59,8 +59,8 @@ let isHandlingMaintenance = false;
 /**
  * Handles 401 (Unauthorized), 403 (account banned/frozen), and 503 (Maintenance).
  * Only clears the stored session on 401 or explicit account/device suspension
- * (banned/frozen); feature-gate and permission 403s (such as requiresUpgrade)
- * are left for the calling screen to handle without logging the user out.
+ * (banned/frozen); quota-limit and permission 403s are left for the calling
+ * screen to handle without logging the user out.
  */
 export const handleAuthFailure = async (response: Response): Promise<boolean> => {
   if (response.status === 503) {
@@ -96,8 +96,8 @@ export const handleAuthFailure = async (response: Response): Promise<boolean> =>
       data = await clone.json();
     } catch {}
 
-    // Leave feature gates (e.g. requiresUpgrade), quota limits, and resource
-    // permission 403s to the caller instead of terminating the user's session.
+    // Leave quota limits and resource permission 403s to the caller instead of
+    // terminating the user's session.
     if (response.status === 403 && !data?.banned && !data?.frozen) {
       return false;
     }
@@ -380,9 +380,6 @@ export const parseJsonResponse = async <T = any>(res: Response): Promise<T> => {
 // --- Client Configuration & Announcements ---
 
 export interface ClientLimits {
-  freeDailySwipeLimit: number;
-  premiumDailySwipeLimit: number;
-  freeSuperLikesPerWeek: number;
   boostDurationMinutes: number;
   defaultDiscoveryRadiusKm: number;
   maxDiscoveryRadiusKm: number;

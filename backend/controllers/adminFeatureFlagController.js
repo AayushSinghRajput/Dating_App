@@ -12,7 +12,6 @@ const DEFAULT_FLAGS = [
     enabled: true,
     rolloutPercentage: 100,
     minimumAppVersion: "1.0.0",
-    targetTiers: ["free", "premium"],
   },
   {
     key: "video_calls",
@@ -21,7 +20,6 @@ const DEFAULT_FLAGS = [
     enabled: true,
     rolloutPercentage: 100,
     minimumAppVersion: "1.0.0",
-    targetTiers: ["free", "premium"],
   },
   {
     key: "super_likes",
@@ -30,7 +28,6 @@ const DEFAULT_FLAGS = [
     enabled: true,
     rolloutPercentage: 100,
     minimumAppVersion: "1.0.0",
-    targetTiers: ["free", "premium"],
   },
   {
     key: "photo_verification",
@@ -39,16 +36,14 @@ const DEFAULT_FLAGS = [
     enabled: true,
     rolloutPercentage: 100,
     minimumAppVersion: "1.0.0",
-    targetTiers: ["free", "premium"],
   },
   {
     key: "travel_mode",
     name: "Global Passport / Travel Mode",
-    description: "Allows subscribers to change their discovery city and match anywhere globally.",
+    description: "Allows members to change their discovery city and match anywhere globally.",
     enabled: true,
     rolloutPercentage: 100,
     minimumAppVersion: "1.1.0",
-    targetTiers: ["premium"],
   },
   {
     key: "ai_icebreakers",
@@ -57,7 +52,6 @@ const DEFAULT_FLAGS = [
     enabled: false,
     rolloutPercentage: 50,
     minimumAppVersion: "1.2.0",
-    targetTiers: ["free", "premium"],
   },
 ];
 
@@ -79,7 +73,7 @@ export const listFeatureFlags = async (req, res) => {
 // @route   POST /api/admin/flags
 // @access  Private/Admin
 export const createFeatureFlag = async (req, res) => {
-  const { key, name, description, enabled = true, rolloutPercentage = 100, minimumAppVersion = "1.0.0", targetTiers = ["free", "premium"] } = req.body;
+  const { key, name, description, enabled = true, rolloutPercentage = 100, minimumAppVersion = "1.0.0" } = req.body;
 
   if (!key || !name) {
     return res.status(400).json({ message: "Key and Name are required" });
@@ -97,7 +91,6 @@ export const createFeatureFlag = async (req, res) => {
     enabled,
     rolloutPercentage: Math.max(0, Math.min(100, Number(rolloutPercentage) || 100)),
     minimumAppVersion,
-    targetTiers,
     updatedBy: req.user._id,
   });
 
@@ -168,7 +161,7 @@ export const getClientFeatureFlags = async (req, res) => {
     "flags:client",
     async () => {
       const flags = await FeatureFlag.find({ enabled: true })
-        .select("key rolloutPercentage minimumAppVersion targetTiers")
+        .select("key rolloutPercentage minimumAppVersion")
         .lean();
 
       return Object.fromEntries(
@@ -178,7 +171,6 @@ export const getClientFeatureFlags = async (req, res) => {
             enabled: true,
             rollout: f.rolloutPercentage,
             minVersion: f.minimumAppVersion,
-            tiers: f.targetTiers,
           },
         ])
       );

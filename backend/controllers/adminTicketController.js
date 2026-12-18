@@ -55,7 +55,7 @@ export const listTickets = async (req, res) => {
 // @access  Private/Admin
 export const getTicket = async (req, res) => {
   const ticket = await Ticket.findById(req.params.ticketId)
-    .populate("user", "username email isPremium")
+    .populate("user", "username email")
     .populate("assignedTo", "username email")
     .lean();
 

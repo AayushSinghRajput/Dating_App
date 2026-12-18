@@ -2,7 +2,6 @@ import mongoose from "mongoose";
 import User from "../models/userModel.js";
 import Profile from "../models/profileModel.js";
 import Report from "../models/reportModel.js";
-import Transaction from "../models/transactionModel.js";
 import Chat from "../models/chatModel.js";
 import { notifyBannedUser } from "../utils/notify.js";
 import { logAdminAction } from "../utils/auditLogger.js";
@@ -47,8 +46,6 @@ export const listUsers = async (req, res) => {
     filter.banned = false;
   } else if (status === "frozen") {
     filter.frozen = true;
-  } else if (status === "premium") {
-    filter.isPremium = true;
   } else if (status === "admin") {
     filter.isAdmin = true;
   } else if (status === "inactive") {
@@ -61,7 +58,7 @@ export const listUsers = async (req, res) => {
 
   const [users, total] = await Promise.all([
     User.find(filter)
-      .select("username email createdAt banned frozen isPremium isAdmin lastActiveAt")
+      .select("username email createdAt banned frozen isAdmin lastActiveAt")
       .sort({ createdAt: -1 })
       .skip((pageNum - 1) * PAGE_SIZE)
       .limit(PAGE_SIZE)
@@ -144,7 +141,7 @@ export const unbanUser = async (req, res) => {
   res.status(200).json({ message: "User unbanned", user });
 };
 
-// @desc    View a user's complete profile, account details, stats, reports, transactions, matches & chats
+// @desc    View a user's complete profile, account details, stats, reports, matches & chats
 // @route   GET /api/admin/users/:userId/profile
 // @access  Private/Admin
 export const getUserProfile = async (req, res) => {
@@ -158,12 +155,12 @@ export const getUserProfile = async (req, res) => {
     return res.status(404).json({ message: "User account not found." });
   }
 
-  const [profile, reports, transactions, userChats] = await Promise.all([
+  const [profile, reports, userChats] = await Promise.all([
     Profile.findOne({ user: userId })
       .populate({
         path: "matches",
         select: "user name profileImage photos age location verified gender profession",
-        populate: { path: "user", select: "username email lastActiveAt isPremium banned" },
+        populate: { path: "user", select: "username email lastActiveAt banned" },
       })
       .populate({
         path: "likes",
@@ -176,12 +173,8 @@ export const getUserProfile = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(10)
       .lean(),
-    Transaction.find({ user: userId })
-      .sort({ createdAt: -1 })
-      .limit(10)
-      .lean(),
     Chat.find({ participants: userId })
-      .populate("participants", "username email isPremium banned")
+      .populate("participants", "username email banned")
       .populate("lastMessage")
       .sort({ updatedAt: -1 })
       .limit(20)
@@ -210,10 +203,6 @@ export const getUserProfile = async (req, res) => {
     };
   });
 
-  const totalSpent = transactions
-    .filter((t) => t.status === "completed")
-    .reduce((sum, t) => sum + (t.amount || 0), 0);
-
   const stats = {
     matchesCount: profile?.matches?.length || 0,
     likesCount: profile?.likes?.length || 0,
@@ -221,8 +210,6 @@ export const getUserProfile = async (req, res) => {
     superLikesCount: profile?.superLikes?.length || 0,
     chatsCount: userChats.length,
     reportsCount: reports.length,
-    transactionsCount: transactions.length,
-    totalSpent,
     likesUsedToday: profile?.likesUsedToday || 0,
     superLikesUsedToday: profile?.superLikesUsedToday || 0,
     boostedUntil: profile?.boostedUntil || null,
@@ -235,7 +222,6 @@ export const getUserProfile = async (req, res) => {
     profile,
     stats,
     reports,
-    transactions,
     chats: enrichedChats,
   });
 };
@@ -325,91 +311,6 @@ export const unfreezeUser = async (req, res) => {
   });
 
   res.status(200).json({ message: "User unfrozen", user });
-};
-
-// @desc    List premium subscriptions
-// @route   GET /api/admin/subscriptions?status=&search=&page=
-// @access  Private/Admin
-export const listSubscriptions = async (req, res) => {
-  const { status = "all", search = "", page = "1" } = req.query;
-  const pageNum = Math.max(1, parseInt(page, 10) || 1);
-  const pageSize = 25;
-
-  const filter = {};
-  if (status === "active") {
-    filter.isPremium = true;
-    filter.premiumExpiresAt = { $gt: new Date() };
-  } else if (status === "expired") {
-    filter.isPremium = false;
-  }
-
-  if (search.trim()) {
-    const safeSearch = escapeRegex(search.trim());
-    filter.$or = [
-      { username: { $regex: safeSearch, $options: "i" } },
-      { email: { $regex: safeSearch, $options: "i" } },
-    ];
-  }
-
-  const [users, total] = await Promise.all([
-    User.find(filter)
-      .select("username email isPremium premiumExpiresAt createdAt")
-      .sort({ premiumExpiresAt: -1 })
-      .skip((pageNum - 1) * pageSize)
-      .limit(pageSize)
-      .lean(),
-    User.countDocuments(filter),
-  ]);
-
-  const userIds = users.map((u) => u._id);
-  const profiles = await Profile.find({ user: { $in: userIds } })
-    .select("user name profileImage")
-    .lean();
-  const profileMap = Object.fromEntries(profiles.map((p) => [p.user.toString(), p]));
-
-  const enriched = users.map((u) => ({
-    ...u,
-    profile: profileMap[u._id.toString()] || null,
-  }));
-
-  res.status(200).json({ subscriptions: enriched, total, page: pageNum, pageSize });
-};
-
-// @desc    Extend or revoke a user's premium subscription
-// @route   PATCH /api/admin/subscriptions/:userId
-// @access  Private/Admin
-export const updateSubscription = async (req, res) => {
-  const { action, days } = req.body; // action: "extend" | "revoke"
-
-  const user = await User.findById(req.params.userId);
-  if (!user) return res.status(404).json({ message: "User not found" });
-
-  if (action === "revoke") {
-    user.isPremium = false;
-    user.premiumExpiresAt = null;
-  } else if (action === "extend") {
-    const extraMs = (parseInt(days, 10) || 30) * 24 * 60 * 60 * 1000;
-    const base = user.isPremium && user.premiumExpiresAt > new Date()
-      ? new Date(user.premiumExpiresAt)
-      : new Date();
-    user.isPremium = true;
-    user.premiumExpiresAt = new Date(base.getTime() + extraMs);
-  } else {
-    return res.status(400).json({ message: "action must be 'extend' or 'revoke'" });
-  }
-
-  await user.save();
-
-  await logAdminAction({
-    adminId: req.user._id,
-    action: action === "revoke" ? "REVOKE_PREMIUM" : "EXTEND_PREMIUM",
-    targetId: user._id,
-    targetType: "User",
-    details: { username: user.username, days, premiumExpiresAt: user.premiumExpiresAt },
-    req,
-  });
-
-  res.status(200).json({ message: `Subscription ${action}d`, user: { _id: user._id, isPremium: user.isPremium, premiumExpiresAt: user.premiumExpiresAt } });
 };
 
 // @desc    Toggle verified blue badge for user profile
